@@ -83,7 +83,7 @@ set_target_properties(qhostty PROPERTIES
 )
 
 include(CTest)
-add_subdirectory(kde)
+include(kde/Kde.cmake)
 if(TARGET qhostty_kde)
   target_link_libraries(qhostty_frontend PUBLIC qhostty_kde)
 endif()

@@ -1,38 +1,58 @@
 # KDE Frameworks integration. Everything Qhostty-KDE adds on top of the
 # shared frontend lives in this directory so that syncing the rest of the
 # tree stays cheap. Without QHOSTTY_KDE the frontend builds as before.
+#
+# Included from the top-level CMakeLists.txt rather than add_subdirectory'd,
+# so the KF6 targets are visible to the qhostty executable.
 
 option(QHOSTTY_KDE "Use KDE Frameworks for icons, menus and settings" ON)
 
+# The frontend includes KdeHooks.h either way: its fallbacks do nothing.
+set(QHOSTTY_KDE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+target_include_directories(qhostty_frontend PRIVATE "${QHOSTTY_KDE_DIR}")
+
 if(QHOSTTY_KDE)
   find_package(KF6IconThemes QUIET)
+  find_package(KF6I18n QUIET)
+  find_package(KF6KIO QUIET)
+  find_package(KF6Service QUIET)
+  find_package(KF6JobWidgets QUIET)
 endif()
 
-if(NOT (QHOSTTY_KDE AND KF6IconThemes_FOUND))
+if(NOT (QHOSTTY_KDE AND KF6IconThemes_FOUND AND KF6I18n_FOUND AND
+        KF6KIO_FOUND AND KF6Service_FOUND AND KF6JobWidgets_FOUND))
   return()
 endif()
 
 qt_add_library(qhostty_kde STATIC
-  ContextMenuDecoration.cpp
-  KdeHooks.h
-  KeySequenceFromTrigger.cpp
-  KeySequenceFromTrigger.h
+  ${QHOSTTY_KDE_DIR}/ContextMenuDecoration.cpp
+  ${QHOSTTY_KDE_DIR}/ContextMenuEntries.cpp
+  ${QHOSTTY_KDE_DIR}/ContextMenuEntries.h
+  ${QHOSTTY_KDE_DIR}/KdeHooks.h
+  ${QHOSTTY_KDE_DIR}/KeySequenceFromTrigger.cpp
+  ${QHOSTTY_KDE_DIR}/KeySequenceFromTrigger.h
 )
 add_dependencies(qhostty_kde qhostty_libghostty)
-target_include_directories(qhostty_kde PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(qhostty_kde PUBLIC "${QHOSTTY_KDE_DIR}")
 target_compile_features(qhostty_kde PUBLIC cxx_std_20)
 target_compile_definitions(qhostty_kde PUBLIC QHOSTTY_KDE=1)
+target_compile_definitions(qhostty_kde PRIVATE TRANSLATION_DOMAIN="qhostty")
 target_compile_options(qhostty_kde PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(qhostty_kde PUBLIC
   Ghostty::Core
   Qt6::Widgets
+  KF6::I18n
   KF6::IconThemes
+  KF6::JobWidgets
+  KF6::KIOGui
+  KF6::KIOWidgets
+  KF6::Service
 )
 
 if(BUILD_TESTING)
   find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
 
-  qt_add_executable(qhostty_kde_menu_test tests/tst_ContextMenuDecoration.cpp)
+  qt_add_executable(qhostty_kde_menu_test ${QHOSTTY_KDE_DIR}/tests/tst_ContextMenuDecoration.cpp)
   target_compile_options(qhostty_kde_menu_test PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(qhostty_kde_menu_test PRIVATE qhostty_kde Qt6::Test)
   set_target_properties(qhostty_kde_menu_test PROPERTIES

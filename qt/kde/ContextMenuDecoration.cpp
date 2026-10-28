@@ -1,5 +1,5 @@
+#include "ContextMenuEntries.h"
 #include "KdeHooks.h"
-
 #include "KeySequenceFromTrigger.h"
 
 #include <KIconTheme>
@@ -60,8 +60,16 @@ const QHash<QString, QString>& objectIcons() {
   return icons;
 }
 
-QString iconName(const QAction* action) {
+// The Ghostty action an entry runs: the frontend's entries keep it in data(),
+// the entries added here in a property.
+QString bindingOf(const QAction* action) {
   const QString binding = action->data().toString();
+  return binding.isEmpty() ? action->property(bindingProperty).toString()
+                           : binding;
+}
+
+QString iconName(const QAction* action) {
+  const QString binding = bindingOf(action);
   if (!binding.isEmpty() && bindingIcons().contains(binding)) {
     return bindingIcons().value(binding);
   }
@@ -77,7 +85,7 @@ void decorate(QMenu* menu) {
     if (!name.isEmpty()) {
       action->setIcon(QIcon::fromTheme(name));
     }
-    if (action->data().isValid()) {
+    if (!bindingOf(action).isEmpty()) {
       action->setProperty(baseTextProperty, action->text());
     }
     if (action->menu() != nullptr) {
@@ -92,7 +100,7 @@ void refreshShortcuts(QMenu* menu, ghostty_config_t config) {
   for (QAction* action : menu->actions()) {
     const QVariant base = action->property(baseTextProperty);
     if (base.isValid()) {
-      const QByteArray binding = action->data().toString().toUtf8();
+      const QByteArray binding = bindingOf(action).toUtf8();
       const QKeySequence sequence = keySequenceFromTrigger(
           ghostty_config_trigger(config, binding.constData(),
                                  static_cast<uintptr_t>(binding.size())));
@@ -109,15 +117,18 @@ void refreshShortcuts(QMenu* menu, ghostty_config_t config) {
 
 }  // namespace
 
-void decorateContextMenu(QMenu* menu, ConfigGetter config) {
+void decorateContextMenu(QMenu* menu, ContextMenuContext context) {
   // Follow the desktop's icon theme, with a fallback when the platform theme
   // names none (non-Plasma sessions).
   KIconTheme::initTheme();
 
+  const std::function<void()> refreshEntries =
+      addContextMenuEntries(menu, context);
   decorate(menu);
   QObject::connect(menu, &QMenu::aboutToShow, menu,
-                   [menu, config = std::move(config)]() {
-                     if (ghostty_config_t current = config()) {
+                   [menu, context = std::move(context), refreshEntries]() {
+                     refreshEntries();
+                     if (ghostty_config_t current = context.config()) {
                        refreshShortcuts(menu, current);
                      }
                    });

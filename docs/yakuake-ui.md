@@ -110,13 +110,13 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Tab: Prevent Closing | no | Qhostty-side flag per tab. Closing a protected tab asks for confirmation or is refused. |
 | Tab: Disable Keyboard Input | Ghostty has a read-only toggle (`toggle_readonly`) | Offer per terminal. A submenu is only needed if "this terminal" and "all terminals" are both wanted. |
 | Tab: Monitor for Activity / Silence | no | Needs a signal from the core that output happened. Not verified. See "Open questions". |
-| Terminal: Find… | Ghostty has it (search overlay) | Add icon and shortcut. |
-| Terminal: Scrollback ▸ | partial (`scroll_to_top`, `jump_to_prompt`, `clear_screen`) | A submenu: Scroll to Top, Scroll to Bottom, Previous/Next Prompt, Clear. |
-| Terminal: Read-Only | Ghostty has it (`toggle_readonly`) | Checkable menu entry bound to the surface state. |
-| Terminal: Allow Mouse Tracking | Ghostty has it (`toggle_mouse_reporting`) | Checkable menu entry. |
+| Terminal: Find… | **done** (`start_search`) | Entry with icon and shortcut. |
+| Terminal: Scrollback ▸ | **done** | Submenu: Scroll to Top, Scroll to Bottom, Previous/Next Prompt. Clear stays in the frontend's own menu. |
+| Terminal: Read-Only | **done** (`toggle_readonly`) | Checkable entry. The check mark follows the terminal's read-only state each time the menu opens. |
+| Terminal: Allow Mouse Tracking | **not done** | Ghostty has `toggle_mouse_reporting`, but it changes the setting silently: no action reports the new state and the C API has no query. A check mark would go stale after a keybind toggle. Needs a small core change (emit an action, as `toggle_readonly` does). See "Open questions". |
 | Terminal: Set Encoding ▸ | not applicable | Ghostty is UTF-8 only. Omit. |
-| Terminal: Open File Manager | no | `QDesktopServices::openUrl` on the working directory, or the default `inode/directory` handler through KIO. |
-| Terminal: Open Folder With ▸ | no | `KApplicationTrader` for `inode/directory` handlers, launched with `KIO::ApplicationLauncherJob`. "Other Application…" uses `KOpenWithDialog`. |
+| Terminal: Open File Manager | **done** | `KIO::OpenUrlJob` for `inode/directory` on the working directory. Disabled when the working directory is unknown. |
+| Terminal: Open Folder With ▸ | **done** | `KApplicationTrader` for `inode/directory` handlers, launched with `KIO::ApplicationLauncherJob`. "Other Application…" uses `KOpenWithDialog`. The list is built when the submenu opens. |
 | Main menu with Help section | none | `KHelpMenu` (KF6XmlGui) supplies What's This?, Report Bug… and About KDE. About Qhostty needs `KAboutData`. |
 | Quick Options: Full Screen | Ghostty has it (`toggle_fullscreen`) | Checkable entry. |
 | Quick Options: Keep open on focus loss | Ghostty has it (`quick-terminal-autohide`) | Checkable entry that edits the config (see below). |
@@ -216,7 +216,7 @@ valuable enough to want by default:
 All of these are present as CMake packages on the development machine.
 
 **Decision:** a CMake option, `QHOSTTY_KDE`, on by default when the packages
-are found (`qt/kde/CMakeLists.txt`). Without it, the frontend builds as
+are found (`qt/kde/Kde.cmake`). Without it, the frontend builds as
 upstream Qhostty does, with plain Qt menus. The option also keeps this fork's
 code out of the way when merging from Qhostty.
 
@@ -229,7 +229,9 @@ In order, each step usable on its own:
    `TerminalWidget.cpp` and five in `CMakeLists.txt`; the rest is under
    `qt/kde/`.
 2. **Terminal context menu to match the reference:** Find, Scrollback,
-   Read-Only, Allow Mouse Tracking, Open File Manager, Open Folder With.
+   Read-Only, Open File Manager, Open Folder With. *Done, except Allow Mouse
+   Tracking*, which needs a core change (see "Open questions"). The shared
+   diff is one hook call in `TerminalWidget.cpp`.
 3. **Tab strip:** `+` button, close buttons, tab context menu (split
    entries, Rename, Move, Close), Prevent Closing.
 4. **Main menu:** `KHelpMenu`, Quick Options, Settings entries, Quit.
@@ -242,6 +244,10 @@ Steps 1 to 4 need no change to the Ghostty core.
 
 ## Open questions
 
+- **Allow Mouse Tracking.** Needs Ghostty to report the toggle. Emitting an
+  action from `toggle_mouse_reporting`, like `toggle_readonly`, is a small
+  core change and a candidate to propose upstream. Until then the entry is
+  omitted rather than shown with a check mark that can be wrong.
 - **Activity and silence monitoring.** Ghostty reports bells and finished
   commands, but there is no action for "this terminal produced output".
   Using the render action is imprecise, since the cursor blink and other

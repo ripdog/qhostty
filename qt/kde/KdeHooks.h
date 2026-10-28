@@ -6,6 +6,8 @@
 
 #include <ghostty.h>
 
+#include <QString>
+
 #include <functional>
 
 class QMenu;
@@ -14,13 +16,23 @@ namespace qhosttykde {
 
 using ConfigGetter = std::function<ghostty_config_t()>;
 
+// What the KDE additions need to know about the terminal that owns a menu.
+struct ContextMenuContext {
+  ConfigGetter config;
+  std::function<void(const QString&)> runBinding;
+  std::function<QString()> workingDirectory;
+  std::function<bool()> readOnly;
+};
+
 #ifdef QHOSTTY_KDE
-// Gives the entries of a terminal context menu icons from the active icon
-// theme and shows the key bound to each entry's Ghostty action. Entries are
-// recognised by the binding action string in QAction::data().
-void decorateContextMenu(QMenu* menu, ConfigGetter config);
+// Extends a terminal context menu the way Konsole's looks: entries for the
+// working directory, search, scrollback and read-only mode, icons from the
+// active icon theme, and the key bound to each entry's Ghostty action. The
+// frontend's own entries are recognised by the binding action string in
+// QAction::data().
+void decorateContextMenu(QMenu* menu, ContextMenuContext context);
 #else
-inline void decorateContextMenu(QMenu*, ConfigGetter) {}
+inline void decorateContextMenu(QMenu*, ContextMenuContext) {}
 #endif
 
 }  // namespace qhosttykde

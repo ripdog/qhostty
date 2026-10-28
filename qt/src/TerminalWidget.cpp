@@ -219,8 +219,12 @@ void TerminalWidget::setupContextMenu() {
   addBindingAction(configMenu, tr("Reload Configuration"),
                    QStringLiteral("reload_config"));
 
-  qhosttykde::decorateContextMenu(m_contextMenu,
-                                  [this]() { return m_app->config(); });
+  qhosttykde::decorateContextMenu(
+      m_contextMenu,
+      {[this]() { return m_app->config(); },
+       [this](const QString& binding) { runBindingAction(binding); },
+       [this]() { return m_workingDirectory; },
+       [this]() { return m_readonlyBadge->isVisible(); }});
   connect(m_contextMenu, &QMenu::aboutToHide, this,
           [this]() { setFocus(Qt::PopupFocusReason); });
 }

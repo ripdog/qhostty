@@ -86,7 +86,14 @@ void ContextMenuDecorationTest::menuShowsConfiguredShortcut() {
   QAction* splitRight = split->addAction(QStringLiteral("Split Right"));
   splitRight->setData(QStringLiteral("new_split:right"));
 
-  qhosttykde::decorateContextMenu(&menu, [config]() { return config; });
+  QStringList ran;
+  QString workingDirectory = QStringLiteral("/tmp");
+  bool readOnly = false;
+  qhosttykde::decorateContextMenu(
+      &menu, {[config]() { return config; },
+              [&ran](const QString& binding) { ran.append(binding); },
+              [&workingDirectory]() { return workingDirectory; },
+              [&readOnly]() { return readOnly; }});
   QVERIFY(!copy->icon().isNull() || QIcon::themeName().isEmpty());
   QVERIFY(!menu.menuAction()->isSeparator());
 
@@ -99,6 +106,55 @@ void ContextMenuDecorationTest::menuShowsConfiguredShortcut() {
   QCOMPARE(copy->data().toString(), QStringLiteral("copy_to_clipboard"));
   // The default keybind for paste was cleared with `keybind = clear`.
   QCOMPARE(paste->text(), QStringLiteral("Paste"));
+
+  // Entries added after Paste, in Konsole's order, with no data() binding so
+  // the frontend's own list of bindings is unchanged.
+  const QList<QAction*> actions = menu.actions();
+  const qsizetype pasteIndex = actions.indexOf(paste);
+  QStringList titles;
+  for (qsizetype index = pasteIndex + 1; index < actions.size(); ++index) {
+    QVERIFY(!actions[index]->data().isValid());
+    titles.append(actions[index]->text().section(QLatin1Char('\t'), 0, 0));
+  }
+  QVERIFY(titles.contains(QStringLiteral("Open File Manager")));
+  QVERIFY(titles.contains(QStringLiteral("Open Folder With")));
+  QVERIFY(titles.contains(QStringLiteral("Find…")));
+  QVERIFY(titles.contains(QStringLiteral("Scrollback")));
+  QVERIFY(titles.contains(QStringLiteral("Read-Only")));
+  QVERIFY(titles.indexOf(QStringLiteral("Open File Manager")) <
+          titles.indexOf(QStringLiteral("Find…")));
+
+  auto* readOnlyAction =
+      menu.findChild<QAction*>(QStringLiteral("qhostty-kde-read-only"));
+  QVERIFY(readOnlyAction != nullptr);
+  QVERIFY(readOnlyAction->isCheckable());
+  QVERIFY(!readOnlyAction->isChecked());
+  readOnlyAction->trigger();
+  QCOMPARE(ran, QStringList{QStringLiteral("toggle_readonly")});
+  // The check mark follows the terminal, not the click.
+  readOnly = true;
+  emit menu.aboutToShow();
+  QVERIFY(readOnlyAction->isChecked());
+
+  // The folder entries need a working directory.
+  QAction* fileManager = nullptr;
+  for (QAction* action : menu.actions()) {
+    if (action->text() == QStringLiteral("Open File Manager")) {
+      fileManager = action;
+    }
+  }
+  QVERIFY(fileManager != nullptr);
+  QVERIFY(fileManager->isEnabled());
+  workingDirectory.clear();
+  emit menu.aboutToShow();
+  QVERIFY(!fileManager->isEnabled());
+
+  auto* scrollback =
+      menu.findChild<QMenu*>(QStringLiteral("qhostty-kde-scrollback-menu"));
+  QVERIFY(scrollback != nullptr);
+  ran.clear();
+  scrollback->actions().at(3)->trigger();
+  QCOMPARE(ran, QStringList{QStringLiteral("jump_to_prompt:-1")});
 
   ghostty_config_free(config);
 }
