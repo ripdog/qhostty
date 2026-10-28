@@ -1,6 +1,7 @@
 #include "KdeHooks.h"
 
 #include "KeySequenceFromTrigger.h"
+#include "MainMenu.h"
 #include "ShortcutHints.h"
 
 #include <KLocalizedString>
@@ -96,9 +97,22 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
                      newTab->setToolTip(newTabToolTip(config));
                    });
 
+  auto* mainMenu = new QToolButton(strip);
+  mainMenu->setObjectName(QStringLiteral("qhostty-kde-main-menu-button"));
+  mainMenu->setAutoRaise(true);
+  mainMenu->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+  mainMenu->setToolTip(i18n("Main Menu"));
+  mainMenu->setPopupMode(QToolButton::InstantPopup);
+  mainMenu->setFocusPolicy(Qt::NoFocus);
+  mainMenu->setMenu(createMainMenu(strip, context));
+  // The menu indicator would double up with the icon.
+  mainMenu->setStyleSheet(
+      QStringLiteral("QToolButton::menu-indicator { image: none; }"));
+
   layout->addWidget(newTab);
   tabBar->setParent(strip);
   layout->addWidget(tabBar, 1);
+  layout->addWidget(mainMenu);
 
   strip->setVisible(!tabBar->isHidden());
   new FollowVisibility(tabBar, strip);

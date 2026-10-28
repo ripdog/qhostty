@@ -54,6 +54,12 @@ MainWindow::MainWindow(GhosttyApp* app,
                    (void)handleAction(
                        tab != nullptr ? tab->activeTerminal() : nullptr,
                        action);
+                 },
+                 [this](const QString& binding) {
+                   TerminalTab* tab = currentTab();
+                   if (tab != nullptr && tab->activeTerminal() != nullptr) {
+                     tab->activeTerminal()->runBindingAction(binding);
+                   }
                  }}));
   layout->addWidget(m_stack, 1);
   setCentralWidget(central);

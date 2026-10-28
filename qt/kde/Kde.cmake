@@ -17,10 +17,13 @@ if(QHOSTTY_KDE)
   find_package(KF6KIO QUIET)
   find_package(KF6Service QUIET)
   find_package(KF6JobWidgets QUIET)
+  find_package(KF6XmlGui QUIET)
+  find_package(KF6CoreAddons QUIET)
 endif()
 
 if(NOT (QHOSTTY_KDE AND KF6IconThemes_FOUND AND KF6I18n_FOUND AND
-        KF6KIO_FOUND AND KF6Service_FOUND AND KF6JobWidgets_FOUND))
+        KF6KIO_FOUND AND KF6Service_FOUND AND KF6JobWidgets_FOUND AND
+        KF6XmlGui_FOUND AND KF6CoreAddons_FOUND))
   return()
 endif()
 
@@ -31,6 +34,8 @@ qt_add_library(qhostty_kde STATIC
   ${QHOSTTY_KDE_DIR}/KdeHooks.h
   ${QHOSTTY_KDE_DIR}/KeySequenceFromTrigger.cpp
   ${QHOSTTY_KDE_DIR}/KeySequenceFromTrigger.h
+  ${QHOSTTY_KDE_DIR}/MainMenu.cpp
+  ${QHOSTTY_KDE_DIR}/MainMenu.h
   ${QHOSTTY_KDE_DIR}/ShortcutHints.cpp
   ${QHOSTTY_KDE_DIR}/ShortcutHints.h
   ${QHOSTTY_KDE_DIR}/TabStrip.cpp
@@ -44,12 +49,14 @@ target_compile_options(qhostty_kde PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(qhostty_kde PUBLIC
   Ghostty::Core
   Qt6::Widgets
+  KF6::CoreAddons
   KF6::I18n
   KF6::IconThemes
   KF6::JobWidgets
   KF6::KIOGui
   KF6::KIOWidgets
   KF6::Service
+  KF6::XmlGui
 )
 
 if(BUILD_TESTING)

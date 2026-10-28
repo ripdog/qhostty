@@ -117,8 +117,8 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Terminal: Set Encoding ▸ | not applicable | Ghostty is UTF-8 only. Omit. |
 | Terminal: Open File Manager | **done** | `KIO::OpenUrlJob` for `inode/directory` on the working directory. Disabled when the working directory is unknown. |
 | Terminal: Open Folder With ▸ | **done** | `KApplicationTrader` for `inode/directory` handlers, launched with `KIO::ApplicationLauncherJob`. "Other Application…" uses `KOpenWithDialog`. The list is built when the submenu opens. |
-| Main menu with Help section | none | `KHelpMenu` (KF6XmlGui) supplies What's This?, Report Bug… and About KDE. About Qhostty needs `KAboutData`. |
-| Quick Options: Full Screen | Ghostty has it (`toggle_fullscreen`) | Checkable entry. |
+| Main menu with Help section | **done** (`qt/kde/MainMenu.cpp`) | A button at the right end of the tab strip. `KHelpMenu` (KF6XmlGui) supplies What's This?, Report Bug…, About Qhostty and About KDE, from a `KAboutData` whose values match what `main.cpp` already sets. Report Bug goes to the fork's issue tracker, which needs updating when the fork is renamed. |
+| Quick Options: Full Screen | **done** | Checkable; the check mark follows the window's state each time the menu opens. |
 | Quick Options: Keep open on focus loss | Ghostty has it (`quick-terminal-autohide`) | Checkable entry that edits the config (see below). |
 | Quick Options: Screen, Width, Height | Ghostty has config keys (`quick-terminal-screen`, `quick-terminal-size`) | Submenus of preset values writing to the config. |
 | Configure Keyboard Shortcuts… | no | `KShortcutsDialog` for Qhostty's own actions and `KGlobalAccel` for the global one. Ghostty keybinds are text lines today. A table editor for them is a separate piece of work. |
@@ -251,7 +251,12 @@ In order, each step usable on its own:
    entries, Rename, Move, Close), Prevent Closing. *Done.* Close buttons
    already existed. The shared diff is five hook calls in `MainWindow.cpp`
    and `TerminalWidget.cpp`.
-4. **Main menu:** `KHelpMenu`, Quick Options, Settings entries, Quit.
+4. **Main menu:** `KHelpMenu`, Quick Options, Settings entries, Quit. *Done
+   for what exists today*: Help, Full Screen Mode, Command Palette, Open and
+   Reload Configuration, Quit. The remaining entries arrive with the steps
+   that implement them: the drop-down options, Configure Keyboard Shortcuts…
+   and Configure Qhostty… with step 5, Configure Notifications… with step 6.
+   One more hook argument in `MainWindow.cpp`.
 5. **Settings dialog** with the managed config file.
 6. **Notifications** through `KNotification` and an `.notifyrc`.
 7. **Profiles.**

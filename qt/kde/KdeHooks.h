@@ -30,6 +30,8 @@ struct ContextMenuContext {
 struct TabStripContext {
   ConfigGetter config;
   std::function<void()> newTab;
+  // Runs a Ghostty binding action on the window's current terminal.
+  std::function<void(const QString&)> runBinding;
 };
 
 // What a tab's context menu needs to act on the tab it was opened on.
@@ -54,7 +56,7 @@ struct TabMenuContext {
 void decorateContextMenu(QMenu* menu, ContextMenuContext context);
 
 // Returns the widget to lay out in place of the tab bar: the tab bar with a
-// "new tab" button beside it. It is shown and hidden with the tab bar, so
+// "new tab" button and the main menu button beside it. It is shown and hidden with the tab bar, so
 // the window's own tab bar visibility rules still apply.
 QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context);
 

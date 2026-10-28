@@ -26,6 +26,8 @@ class TabStripTest : public QObject {
  private slots:
   void newTabButtonRunsTheWindowsNewTab();
   void stripFollowsTheTabBarVisibility();
+  void mainMenuHasHelpQuickOptionsAndSettings();
+  void mainMenuRunsBindingsAndFollowsFullScreen();
   void menuHasKonsoleSessionEntries();
   void moveEntriesAreDisabledAtTheEnds();
   void preventClosingProtectsTheTabAndItsTerminals();
@@ -38,7 +40,7 @@ void TabStripTest::newTabButtonRunsTheWindowsNewTab() {
   int created = 0;
   QWidget* strip = qhosttykde::wrapTabBar(
       tabBar, {[]() { return ghostty_config_t(nullptr); },
-               [&created]() { ++created; }});
+               [&created]() { ++created; }, [](const QString&) {}});
   QCOMPARE(tabBar->parentWidget(), strip);
 
   auto* button = strip->findChild<QToolButton*>(
@@ -53,7 +55,8 @@ void TabStripTest::stripFollowsTheTabBarVisibility() {
   QWidget window;
   auto* tabBar = new QTabBar(&window);
   QWidget* strip = qhosttykde::wrapTabBar(
-      tabBar, {[]() { return ghostty_config_t(nullptr); }, []() {}});
+      tabBar, {[]() { return ghostty_config_t(nullptr); }, []() {},
+               [](const QString&) {}});
   window.show();
   QVERIFY(strip->isVisible());
 
@@ -66,6 +69,12 @@ void TabStripTest::stripFollowsTheTabBarVisibility() {
 }
 
 namespace {
+
+QMenu* mainMenuOf(QWidget* strip) {
+  auto* button = strip->findChild<QToolButton*>(
+      QStringLiteral("qhostty-kde-main-menu-button"));
+  return button != nullptr ? button->menu() : nullptr;
+}
 
 struct MenuFixture {
   QTabBar tabBar;
@@ -89,6 +98,61 @@ struct MenuFixture {
 };
 
 }  // namespace
+
+void TabStripTest::mainMenuHasHelpQuickOptionsAndSettings() {
+  QWidget window;
+  auto* tabBar = new QTabBar(&window);
+  QWidget* strip = qhosttykde::wrapTabBar(
+      tabBar, {[]() { return ghostty_config_t(nullptr); }, []() {},
+               [](const QString&) {}});
+  QMenu* menu = mainMenuOf(strip);
+  QVERIFY(menu != nullptr);
+
+  QStringList titles;
+  for (const QAction* action : menu->actions()) {
+    titles.append(action->isSeparator() && action->text().isEmpty()
+                      ? QStringLiteral("-")
+                      : action->text().remove(QLatin1Char('&')));
+  }
+  // KHelpMenu supplies the first four; their wording is KDE's.
+  QVERIFY2(titles.size() == 12, qPrintable(titles.join(QLatin1Char('|'))));
+  QVERIFY(titles.at(2).contains(QStringLiteral("About Qhostty")));
+  QVERIFY(titles.at(3).contains(QStringLiteral("About KDE")));
+  QCOMPARE(titles.mid(4),
+           QStringList({"Quick Options", "Full Screen Mode",
+                        "Command Palette", "Settings",
+                        "Open Configuration File", "Reload Configuration",
+                        "-", "Quit"}));
+}
+
+void TabStripTest::mainMenuRunsBindingsAndFollowsFullScreen() {
+  QWidget window;
+  auto* tabBar = new QTabBar(&window);
+  QStringList ran;
+  QWidget* strip = qhosttykde::wrapTabBar(
+      tabBar, {[]() { return ghostty_config_t(nullptr); }, []() {},
+               [&ran](const QString& binding) { ran.append(binding); }});
+  QMenu* menu = mainMenuOf(strip);
+  QVERIFY(menu != nullptr);
+
+  entry(menu, QStringLiteral("Command Palette"))->trigger();
+  entry(menu, QStringLiteral("Reload Configuration"))->trigger();
+  entry(menu, QStringLiteral("Quit"))->trigger();
+  QCOMPARE(ran, QStringList({"toggle_command_palette", "reload_config",
+                             "quit"}));
+
+  // The check mark reflects the window, which may have been changed by a
+  // keybind since the menu was last open.
+  QAction* fullScreen = entry(menu, QStringLiteral("Full Screen Mode"));
+  QVERIFY(fullScreen->isCheckable());
+  window.show();
+  emit menu->aboutToShow();
+  QVERIFY(!fullScreen->isChecked());
+  window.showFullScreen();
+  QTRY_VERIFY(window.isFullScreen());
+  emit menu->aboutToShow();
+  QVERIFY(fullScreen->isChecked());
+}
 
 void TabStripTest::menuHasKonsoleSessionEntries() {
   MenuFixture f(1);
