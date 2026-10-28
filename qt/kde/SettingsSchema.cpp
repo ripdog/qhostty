@@ -180,6 +180,14 @@ QList<SettingsPage> settingsPages() {
                   i18n("Whether the tab bar is above or below the terminals."),
                   {{QStringLiteral("top"), i18n("Top")},
                    {QStringLiteral("bottom"), i18n("Bottom")}}),
+           boolean("initial-window", i18n("Open a window at startup"),
+                   i18n("Turn this off to start with only the tray icon and "
+                        "the drop-down terminal. Takes effect the next time "
+                        "Qhostty starts.")),
+           boolean("quit-after-last-window-closed",
+                   i18n("Quit when the last window is closed"),
+                   i18n("Otherwise Qhostty keeps running, and the tray icon "
+                        "or the drop-down shortcut brings it back.")),
            choice("window-decoration", i18n("Window decorations:"),
                   i18n("Who draws the window's title bar and borders."),
                   {{QStringLiteral("auto"), i18n("Automatic")},

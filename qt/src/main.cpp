@@ -12,6 +12,7 @@
 #include <QSurfaceFormat>
 
 #include <cstdlib>
+#include <cstring>
 
 #if defined(Q_OS_LINUX)
 #include <unistd.h>
@@ -89,7 +90,13 @@ int main(int argc, char** argv) {
 
   QObject::connect(&instance, &SingleInstance::activationRequested, &ghostty,
                    &GhosttyApp::activate);
-  ghostty.createWindow();
+  // `initial-window = false` starts with only the tray icon and drop-down.
+  bool initialWindow = true;
+  ghostty_config_get(ghostty.config(), &initialWindow, "initial-window",
+                     std::strlen("initial-window"));
+  if (initialWindow) {
+    ghostty.createWindow();
+  }
 
   return application.exec();
 }

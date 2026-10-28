@@ -163,12 +163,15 @@ void loadSettingsFile(ghostty_config_t config) {
 
 void loadKdeDefaults(ghostty_config_t config) {
   // The tab strip carries the new-tab button and the main menu, so it stays
-  // visible even with one tab.
+  // visible even with one tab. The tray icon is the way back to a closed
+  // window, so closing the last one leaves the application running.
   QTemporaryFile file;
   if (!file.open()) {
     return;
   }
-  file.write("window-show-tab-bar = always\n");
+  file.write(
+      "window-show-tab-bar = always\n"
+      "quit-after-last-window-closed = false\n");
   file.close();
   loadIfPresent(config, file.fileName());
 }

@@ -18,6 +18,8 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <cstring>
+
 using namespace qhosttykde;
 
 namespace {
@@ -295,6 +297,16 @@ void SettingsTest::kdeDefaultsShowTheTabStrip() {
   ghostty_config_finalize(config);
   QCOMPARE(readSetting(config, setting).value_or(QString()),
            QStringLiteral("always"));
+  ghostty_config_free(config);
+
+  // Closing the last window leaves the application in the tray.
+  config = ghostty_config_new();
+  loadKdeDefaults(config);
+  ghostty_config_finalize(config);
+  bool quits = true;
+  QVERIFY(ghostty_config_get(config, &quits, "quit-after-last-window-closed",
+                             std::strlen("quit-after-last-window-closed")));
+  QVERIFY(!quits);
   ghostty_config_free(config);
 
   // A later file still decides.

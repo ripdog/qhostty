@@ -236,6 +236,20 @@ A centred drop-down on a landscape screen takes the width first (default 800px)
 and the height second (default 400px), as in Ghostty's macOS code, although the
 config documentation says otherwise. The dialog's labels follow the edge.
 
+## Staying resident
+
+Ghostty quits when its last surface closes (`quit-after-last-window-closed`,
+on by default on Linux), which made the application disappear when the only
+window was closed. The KDE build defaults it to `false` (`loadKdeDefaults`), so
+the process stays up with its tray icon and global drop-down key; the tray
+menu and the main menu both have Quit. The user's own files can set it back.
+
+`initial-window = false` is an existing Ghostty key. `main.cpp` now honours it,
+so Qhostty can start with only the tray icon and the drop-down terminal. Both
+keys are on the Window page of the settings dialog; `--initial-window=false`
+works on the command line too. Without a tray host (no StatusNotifier
+watcher) a windowless start is reachable only through the global key.
+
 ## Tab bar position
 
 `gtk-tabs-location = top|bottom` is an existing Ghostty key, so the bottom tab
