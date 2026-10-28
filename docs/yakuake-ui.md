@@ -153,7 +153,7 @@ widget kind, so adding an option is one entry.
 | Appearance | font family (with a picker of the installed monospaced fonts, `KFontChooser`), font size, colour theme, background opacity, cursor style, padding |
 | Terminal | shell command, starting directory, scrollback lines, copy on select, hide pointer while typing, confirm before closing, new tabs inherit the directory |
 | Window | show the tab bar (`always` gives the permanent strip of the reference), window decorations |
-| Drop-down | edge, size, screen, animation, hide on focus loss, keyboard focus |
+| Drop-down | edge, width and height (each a percentage, pixels, or fill the screen; the labels follow the edge), screen, animation, hide on focus loss, keyboard focus |
 
 | Shortcuts | a key editor (`KKeySequenceWidget`) for the common actions, with a Global checkbox on each |
 
@@ -180,6 +180,9 @@ existing KGlobalAccel support registers with the desktop.
   binding also writes `keybind = old=unbind`, so the old key stops working.
 - Defaults on this page means "no overrides": every row goes back to what
   the configuration gives without the dialog's file.
+- Ghostty's C API does not report keys bound with its `performable` flag, so
+  Paste and Find show None although their default keys work. Binding one
+  here adds the new key and leaves the default in place.
 - Two actions on one key are refused on Apply, as are keys Ghostty has no
   name for. The key spelling is checked by a test that loads each one into the
   Ghostty core and reads the binding back.
@@ -217,6 +220,17 @@ How the dialog behaves:
 - A test loads every choice and range in the table through the Ghostty core
   and checks for diagnostics, so a renamed enum value in a core update fails
   a test instead of a user's config.
+
+## Drop-down size on Wayland
+
+A drop-down as wide as the screen is anchored to both side edges and left for
+the compositor to size, instead of being given the screen's pixel width. The
+compositor keeps panels clear, so the pixel width overhung onto the next
+screen by the panel's width. Narrower sizes stay centred in the usable area.
+The same applies to full-height drop-downs on the left and right edges. This is
+a small change in `qt/src/QuickTerminal.cpp`, which is shared code. The
+centred drop-down's primary axis now follows Ghostty's documentation: height
+on a landscape screen.
 
 ## The tray icon
 

@@ -56,6 +56,13 @@ Setting font(const char* key,
   return setting;
 }
 
+Setting size(const char* key, const QString& label, const QString& tip) {
+  Setting setting = text(key, label, tip, {});
+  setting.kind = Setting::Kind::Size;
+  setting.read = Setting::Read::Size;
+  return setting;
+}
+
 Setting real(const char* key,
              const QString& label,
              const QString& tip,
@@ -190,11 +197,10 @@ QList<SettingsPage> settingsPages() {
                    {QStringLiteral("left"), i18n("Left")},
                    {QStringLiteral("right"), i18n("Right")},
                    {QStringLiteral("center"), i18n("Center")}}),
-           text("quick-terminal-size", i18n("Size:"),
-                i18n("A percentage such as \"40%\", or pixels such as "
-                     "\"600px\". Two values, \"40%,80%\", give the primary "
-                     "and secondary dimension."),
-                i18n("Inherited")),
+           size("quick-terminal-size", i18n("Size:"),
+                i18n("How big the drop-down terminal is. Each dimension is "
+                     "a percentage of the screen or a number of pixels. "
+                     "Default fills the screen's width or height.")),
            choice("quick-terminal-screen", i18n("Screen:"),
                   i18n("Which screen the drop-down terminal appears on."),
                   {{QStringLiteral("main"), i18n("Main screen")},
@@ -256,6 +262,27 @@ std::optional<QString> readSetting(ghostty_config_t config,
         return std::nullopt;
       }
       return QString::fromUtf8(value);
+    }
+    case Setting::Read::Size: {
+      ghostty_config_quick_terminal_size_s value = {};
+      if (!ghostty_config_get(config, &value, key.constData(), key.size())) {
+        return std::nullopt;
+      }
+      const auto spell = [](const ghostty_quick_terminal_size_s& axis) {
+        switch (axis.tag) {
+          case GHOSTTY_QUICK_TERMINAL_SIZE_PERCENTAGE:
+            return QString::number(axis.value.percentage, 'g', 6) +
+                   QLatin1Char('%');
+          case GHOSTTY_QUICK_TERMINAL_SIZE_PIXELS:
+            return QString::number(axis.value.pixels) + QStringLiteral("px");
+          case GHOSTTY_QUICK_TERMINAL_SIZE_NONE:
+            break;
+        }
+        return QString();
+      };
+      const QString primary = spell(value.primary);
+      const QString secondary = spell(value.secondary);
+      return secondary.isEmpty() ? primary : primary + QLatin1Char(',') + secondary;
     }
     case Setting::Read::None:
       break;

@@ -69,6 +69,7 @@ class SettingsTest : public QObject {
 
   void everyChoiceIsAcceptedByTheCore();
   void everyRangeIsAcceptedByTheCore();
+  void dropDownSizesAreAcceptedByTheCore();
   void textExamplesAreAcceptedByTheCore();
   void managedFileOverridesTheUserConfig();
 
@@ -81,6 +82,7 @@ class SettingsTest : public QObject {
   void applyWritesOnlyWhatChanged();
   void restoreDefaultsDropsTheKeys();
   void dialogStartsFromTheManagedFile();
+  void dropDownSizeEditorWritesTheSizeKey();
 
  private:
   QTemporaryDir m_dir;
@@ -184,6 +186,25 @@ void SettingsTest::everyRangeIsAcceptedByTheCore() {
       }
     }
   }
+}
+
+void SettingsTest::dropDownSizesAreAcceptedByTheCore() {
+  Setting setting;
+  setting.key = QStringLiteral("quick-terminal-size");
+  setting.read = Setting::Read::Size;
+  const QString path = m_dir.filePath(QStringLiteral("size.conf"));
+  for (const QString& size :
+       {QStringLiteral("40%"), QStringLiteral("50%,500px"),
+        QStringLiteral("400px,80%"), QStringLiteral("25%,100%")}) {
+    spit(path, QStringLiteral("quick-terminal-size = %1\n").arg(size));
+    ghostty_config_t config = configFrom(path);
+    QVERIFY2(diagnostics(config).isEmpty(), qPrintable(size));
+    QCOMPARE(readSetting(config, setting).value_or(QString()), size);
+    ghostty_config_free(config);
+  }
+  ghostty_config_t config = configFrom({});
+  QCOMPARE(readSetting(config, setting).value_or(QString()), QString());
+  ghostty_config_free(config);
 }
 
 void SettingsTest::textExamplesAreAcceptedByTheCore() {
@@ -547,6 +568,36 @@ void SettingsTest::shortcutPageSavesToItsOwnFile() {
   QVERIFY(key->keySequence().isEmpty());
   apply->click();
   QVERIFY(!QFile::exists(shortcutsPath()));
+}
+
+void SettingsTest::dropDownSizeEditorWritesTheSizeKey() {
+  QStringList bindings;
+  DialogHarness harness(&bindings);
+  QVERIFY(harness.dialog != nullptr);
+  const QString base = QStringLiteral("qhostty-kde-setting-quick-terminal-size");
+  const auto find = [&harness](const QString& name) {
+    return harness.dialog->findChild<QWidget*>(name);
+  };
+  auto* primaryUnit = qobject_cast<QComboBox*>(find(base + "-primary-unit"));
+  auto* secondaryUnit =
+      qobject_cast<QComboBox*>(find(base + "-secondary-unit"));
+  auto* secondaryAmount =
+      qobject_cast<QDoubleSpinBox*>(find(base + "-secondary-amount"));
+  QVERIFY(primaryUnit && secondaryUnit && secondaryAmount);
+  QCOMPARE(primaryUnit->currentData().toString(), QString());
+
+  // Only the width set: the height it needs in front of it is the default.
+  secondaryUnit->setCurrentIndex(secondaryUnit->findData(QStringLiteral("%")));
+  secondaryAmount->setValue(60);
+  harness.button(QDialogButtonBox::Apply)->click();
+  ManagedSettings written;
+  written.load();
+  QCOMPARE(written.value(QStringLiteral("quick-terminal-size")),
+           QStringLiteral("400px,60%"));
+
+  ghostty_config_t config = configFrom(m_file);
+  QVERIFY(diagnostics(config).isEmpty());
+  ghostty_config_free(config);
 }
 
 int main(int argc, char** argv) {

@@ -23,13 +23,134 @@
 #include <QIcon>
 #include <QLineEdit>
 #include <QPointer>
+#include <QSignalBlocker>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
+
+#include <functional>
 
 namespace qhosttykde {
 
 namespace {
+
+// The drop-down terminal's size: two dimensions, each a percentage of the
+// screen, pixels, or left to Ghostty. Which is the width and which the height
+// depends on the edge the terminal comes from.
+class SizeEdit : public QWidget {
+ public:
+  explicit SizeEdit(const QString& name) {
+    auto* grid = new QGridLayout(this);
+    grid->setContentsMargins(0, 0, 0, 0);
+    const char* axes[] = {"primary", "secondary"};
+    for (int index = 0; index < 2; ++index) {
+      m_label[index] = new QLabel;
+      m_unit[index] = new QComboBox;
+      m_unit[index]->setObjectName(name + QLatin1Char('-') +
+                                   QLatin1String(axes[index]) +
+                                   QStringLiteral("-unit"));
+      m_unit[index]->addItem(i18n("Fill the screen"), QString());
+      m_unit[index]->addItem(i18n("Percent of screen"), QStringLiteral("%"));
+      m_unit[index]->addItem(i18n("Pixels"), QStringLiteral("px"));
+      m_amount[index] = new QDoubleSpinBox;
+      m_amount[index]->setObjectName(name + QLatin1Char('-') +
+                                     QLatin1String(axes[index]) +
+                                     QStringLiteral("-amount"));
+      grid->addWidget(m_label[index], index, 0);
+      grid->addWidget(m_unit[index], index, 1);
+      grid->addWidget(m_amount[index], index, 2);
+      grid->setColumnStretch(1, 1);
+      showUnit(index);
+      connect(m_unit[index], &QComboBox::currentIndexChanged, this,
+              [this, index]() {
+                showUnit(index);
+                notify();
+              });
+      connect(m_amount[index], &QDoubleSpinBox::valueChanged, this,
+              [this]() { notify(); });
+    }
+    setPosition(QStringLiteral("top"));
+  }
+
+  void onChanged(std::function<void()> callback) {
+    m_changed = std::move(callback);
+  }
+
+  // The dimension the first value sets is the height for a terminal on the
+  // top or bottom edge, and the width for one on the left or right.
+  void setPosition(const QString& position) {
+    const bool sideways = position == QStringLiteral("left") ||
+                          position == QStringLiteral("right");
+    m_label[0]->setText(sideways ? i18n("Width:") : i18n("Height:"));
+    m_label[1]->setText(sideways ? i18n("Height:") : i18n("Width:"));
+  }
+
+  [[nodiscard]] QString value() const {
+    const QString primary = axis(0);
+    const QString secondary = axis(1);
+    if (primary.isEmpty() && secondary.isEmpty()) {
+      return {};
+    }
+    // The second value has to follow a first, so a first left to Ghostty
+    // is written as the size it already uses.
+    return (primary.isEmpty() ? QStringLiteral("400px") : primary) +
+           (secondary.isEmpty() ? QString() : QLatin1Char(',') + secondary);
+  }
+
+  void setValue(const QString& value) {
+    const QStringList parts = value.split(QLatin1Char(','));
+    for (int index = 0; index < 2; ++index) {
+      const QSignalBlocker unit(m_unit[index]);
+      const QSignalBlocker amount(m_amount[index]);
+      const QString part = index < parts.size() ? parts[index].trimmed()
+                                                : QString();
+      const bool percent = part.endsWith(QLatin1Char('%'));
+      const bool pixels = part.endsWith(QStringLiteral("px"));
+      m_unit[index]->setCurrentIndex(percent ? 1 : pixels ? 2 : 0);
+      showUnit(index);
+      if (percent || pixels) {
+        m_amount[index]->setValue(
+            part.left(part.size() - (percent ? 1 : 2)).toDouble());
+      }
+    }
+  }
+
+ private:
+  QString axis(int index) const {
+    const QString unit = m_unit[index]->currentData().toString();
+    return unit.isEmpty()
+               ? QString()
+               : QString::number(m_amount[index]->value(), 'g', 6) + unit;
+  }
+
+  void showUnit(int index) {
+    const QString unit = m_unit[index]->currentData().toString();
+    m_amount[index]->setVisible(!unit.isEmpty());
+    if (unit == QStringLiteral("%")) {
+      m_amount[index]->setRange(1, 100);
+      m_amount[index]->setDecimals(0);
+      m_amount[index]->setSingleStep(5);
+      m_amount[index]->setSuffix(QStringLiteral("%"));
+    } else if (unit == QStringLiteral("px")) {
+      m_amount[index]->setRange(100, 20000);
+      m_amount[index]->setDecimals(0);
+      m_amount[index]->setSingleStep(50);
+      m_amount[index]->setSuffix(i18n(" px"));
+    }
+  }
+
+  void notify() {
+    if (m_changed) {
+      m_changed();
+    }
+  }
+
+  QLabel* m_label[2] = {};
+  QComboBox* m_unit[2] = {};
+  QDoubleSpinBox* m_amount[2] = {};
+  std::function<void()> m_changed;
+};
 
 class SettingsDialog : public KPageDialog {
  public:
@@ -56,6 +177,23 @@ class SettingsDialog : public KPageDialog {
     }
     if (defaults != nullptr) {
       ghostty_config_free(defaults);
+    }
+    // The size's labels say width or height depending on the edge.
+    for (const Field& position : m_fields) {
+      if (position.setting.key != QStringLiteral("quick-terminal-position")) {
+        continue;
+      }
+      for (const Field& field : m_fields) {
+        auto* size = dynamic_cast<SizeEdit*>(field.widget);
+        auto* box = qobject_cast<QComboBox*>(position.widget);
+        if (size == nullptr || box == nullptr) {
+          continue;
+        }
+        size->setPosition(box->currentData().toString());
+        connect(box, &QComboBox::currentIndexChanged, size, [size, box]() {
+          size->setPosition(box->currentData().toString());
+        });
+      }
     }
     addShortcutsPage(config);
 
@@ -277,6 +415,12 @@ class SettingsDialog : public KPageDialog {
     innerColumn->addLayout(grid);
     innerColumn->addStretch();
     scroll->setWidget(inner);
+    // Wide enough for every column, so Global is never hidden behind a
+    // scroll bar the user has to find.
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setMinimumWidth(inner->sizeHint().width() +
+                            scroll->verticalScrollBar()->sizeHint().width() +
+                            2 * scroll->frameWidth());
     column->addWidget(scroll, 1);
 
     auto* item = new KPageWidgetItem(widget, i18n("Shortcuts"));
@@ -436,6 +580,9 @@ class SettingsDialog : public KPageDialog {
         spin->setSuffix(setting.suffix);
         return spin;
       }
+      case Setting::Kind::Size:
+        return new SizeEdit(QStringLiteral("qhostty-kde-setting-") +
+                            setting.key);
       case Setting::Kind::Font:
       case Setting::Kind::Text: {
         auto* edit = new QLineEdit;
@@ -457,6 +604,8 @@ class SettingsDialog : public KPageDialog {
       QObject::connect(spin, &QDoubleSpinBox::valueChanged, widget, callback);
     } else if (auto* edit = qobject_cast<QLineEdit*>(widget)) {
       QObject::connect(edit, &QLineEdit::textEdited, widget, callback);
+    } else if (auto* size = dynamic_cast<SizeEdit*>(widget)) {
+      size->onChanged(callback);
     }
   }
 
@@ -473,6 +622,9 @@ class SettingsDialog : public KPageDialog {
     }
     if (auto* edit = qobject_cast<QLineEdit*>(field.widget)) {
       return edit->text().trimmed();
+    }
+    if (auto* size = dynamic_cast<SizeEdit*>(field.widget)) {
+      return size->value();
     }
     return {};
   }
@@ -498,6 +650,8 @@ class SettingsDialog : public KPageDialog {
       }
     } else if (auto* edit = qobject_cast<QLineEdit*>(field.widget)) {
       edit->setText(value);
+    } else if (auto* size = dynamic_cast<SizeEdit*>(field.widget)) {
+      size->setValue(value);
     }
   }
 

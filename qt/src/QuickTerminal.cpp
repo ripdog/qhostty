@@ -127,12 +127,14 @@ QRect QuickTerminalSettings::geometry(const QRect& screenGeometry) const {
       height = configSize(size.primary, screenHeight, 400);
       break;
     case Position::Center:
+      // The primary axis is the height on a landscape screen and the width
+      // on a portrait one.
       if (screenWidth >= screenHeight) {
-        width = configSize(size.primary, screenWidth, 800);
-        height = configSize(size.secondary, screenHeight, 400);
+        height = configSize(size.primary, screenHeight, 400);
+        width = configSize(size.secondary, screenWidth, 800);
       } else {
-        width = configSize(size.secondary, screenWidth, 400);
-        height = configSize(size.primary, screenHeight, 800);
+        width = configSize(size.primary, screenWidth, 400);
+        height = configSize(size.secondary, screenHeight, 800);
       }
       break;
   }
@@ -179,29 +181,65 @@ void showQuickTerminal(MainWindow* window,
     auto* layer = LayerShellQt::Window::get(window->windowHandle());
     LayerShellQt::Window::Anchors anchors;
     QMargins margins(20, 20, 20, 20);
+    // A window as wide (or tall) as the screen is anchored to both of its
+    // sides and left to the compositor to size. Asking for the screen's pixel
+    // size would ignore the panels, which the compositor keeps clear, and the
+    // window would overhang onto the next screen.
+    const QRect fullScreen = screen->geometry();
+    const bool fillsWidth = target.width() >= fullScreen.width();
+    const bool fillsHeight = target.height() >= fullScreen.height();
+    QSize desired = target.size();
     switch (settings.position) {
       case QuickTerminalSettings::Position::Top:
         anchors = LayerShellQt::Window::AnchorTop;
         margins.setTop(0);
+        if (fillsWidth) {
+          anchors = anchors | LayerShellQt::Window::AnchorLeft |
+                     LayerShellQt::Window::AnchorRight;
+          margins.setLeft(0);
+          margins.setRight(0);
+          desired.setWidth(0);
+        }
         break;
       case QuickTerminalSettings::Position::Bottom:
         anchors = LayerShellQt::Window::AnchorBottom;
         margins.setBottom(0);
+        if (fillsWidth) {
+          anchors = anchors | LayerShellQt::Window::AnchorLeft |
+                     LayerShellQt::Window::AnchorRight;
+          margins.setLeft(0);
+          margins.setRight(0);
+          desired.setWidth(0);
+        }
         break;
       case QuickTerminalSettings::Position::Left:
         anchors = LayerShellQt::Window::AnchorLeft;
         margins.setLeft(0);
+        if (fillsHeight) {
+          anchors = anchors | LayerShellQt::Window::AnchorTop |
+                     LayerShellQt::Window::AnchorBottom;
+          margins.setTop(0);
+          margins.setBottom(0);
+          desired.setHeight(0);
+        }
         break;
       case QuickTerminalSettings::Position::Right:
         anchors = LayerShellQt::Window::AnchorRight;
         margins.setRight(0);
+        if (fillsHeight) {
+          anchors = anchors | LayerShellQt::Window::AnchorTop |
+                     LayerShellQt::Window::AnchorBottom;
+          margins.setTop(0);
+          margins.setBottom(0);
+          desired.setHeight(0);
+        }
         break;
       case QuickTerminalSettings::Position::Center:
         break;
     }
     layer->setAnchors(anchors);
     layer->setMargins(margins);
-    layer->setDesiredSize(target.size());
+    layer->setDesiredSize(desired);
     layer->setExclusiveZone(0);
     layer->setScope(settings.scope);
     layer->setScreen(screen);
