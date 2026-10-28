@@ -150,7 +150,7 @@ widget kind, so adding an option is one entry.
 
 | Page | Options |
 | --- | --- |
-| Appearance | font family (with a picker of the installed monospaced fonts, `KFontChooser`), font size, colour theme, background opacity, cursor style, padding |
+| Appearance | font family (with a picker of the installed monospaced fonts, `KFontChooser`), font size, colour theme (with a searchable picker and colour preview), background opacity, cursor style, padding |
 | Terminal | shell command, starting directory, scrollback lines, copy on select, hide pointer while typing, confirm before closing, new tabs inherit the directory |
 | Window | show the tab bar (`always` gives the permanent strip of the reference), tab bar position (top or bottom), window decorations |
 | Drop-down | edge, width and height (each a percentage, pixels, or fill the screen; the labels follow the edge), screen, animation, hide on focus loss, keyboard focus |

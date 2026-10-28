@@ -158,4 +158,16 @@ void onSettingChanged(QWidget* widget, std::function<void()> callback);
 // The text field with a button that lists the installed monospaced fonts.
 QWidget* withFontButton(QLineEdit* edit, QWidget* dialogParent);
 
+// The text field with a button that opens a list of Ghostty colour themes.
+QWidget* withThemeButton(QLineEdit* edit, QWidget* dialogParent);
+
+// What goes in a form row for a setting: its widget, with the picker button
+// for the kinds that have one.
+QWidget* settingRowWidget(const Setting& setting,
+                          QWidget* widget,
+                          QWidget* dialogParent);
+
+// The names of the colour themes Ghostty can find, sorted. Exposed for tests.
+QStringList themeNames();
+
 }  // namespace qhosttykde

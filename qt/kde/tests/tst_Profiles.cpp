@@ -2,6 +2,7 @@
 #include "KdeHooks.h"
 #include "ManagedSettings.h"
 #include "Profiles.h"
+#include "SettingFields.h"
 #include "SettingsDialog.h"
 #include "SettingsSchema.h"
 
@@ -58,6 +59,7 @@ class ProfilesTest : public QObject {
   void aProfileOverridesTheSettingsBeneathIt();
   void editorWritesOnlyWhatChanged();
   void settingsPageListsTheProfiles();
+  void themePickerFillsTheField();
   void newTabButtonOffersProfilesAndManagement();
   void contextMenuSwitchesAndEditsProfiles();
 
@@ -238,6 +240,54 @@ void ProfilesTest::settingsPageListsTheProfiles() {
       QStringLiteral("qhostty-kde-profile-rename"));
   QVERIFY(rename != nullptr && rename->isEnabled());
   list->window()->close();
+}
+
+void ProfilesTest::themePickerFillsTheField() {
+  const QString themes = m_dir.filePath(QStringLiteral("res/themes"));
+  QVERIFY(QDir().mkpath(themes));
+  spit(themes + QStringLiteral("/Zz Night"),
+       QStringLiteral("palette = 1=#ff0000\nbackground = #101010\n"));
+  spit(themes + QStringLiteral("/Zz Day"),
+       QStringLiteral("background = #ffffff\n"));
+  qputenv("GHOSTTY_RESOURCES_DIR",
+          QFile::encodeName(m_dir.filePath(QStringLiteral("res"))));
+  QVERIFY(qhosttykde::themeNames().indexOf(QStringLiteral("Zz Day")) <
+          qhosttykde::themeNames().indexOf(QStringLiteral("Zz Night")));
+  QVERIFY(qhosttykde::themeNames().contains(QStringLiteral("Zz Night")));
+
+  auto* edit = new QLineEdit;
+  QWidget parent;
+  QWidget* row = qhosttykde::withThemeButton(edit, &parent);
+  auto* choose = row->findChild<QPushButton*>(
+      QStringLiteral("qhostty-kde-choose-theme"));
+  QVERIFY(choose != nullptr);
+
+  QTimer::singleShot(0, [] {
+    QDialog* picker = nullptr;
+    for (QWidget* widget : QApplication::topLevelWidgets()) {
+      if (widget->objectName() == QStringLiteral("qhostty-kde-theme-picker")) {
+        picker = qobject_cast<QDialog*>(widget);
+      }
+    }
+    QVERIFY(picker != nullptr);
+    auto* search = picker->findChild<QLineEdit*>(
+        QStringLiteral("qhostty-kde-theme-search"));
+    auto* list = picker->findChild<QListWidget*>(
+        QStringLiteral("qhostty-kde-theme-list"));
+    search->setText(QStringLiteral("zz ni"));
+    int shown = 0;
+    for (int row = 0; row < list->count(); ++row) {
+      shown += list->item(row)->isHidden() ? 0 : 1;
+    }
+    QCOMPARE(shown, 1);
+    list->setCurrentItem(list->findItems("Zz Night", Qt::MatchExactly).first());
+    picker->accept();
+  });
+  QSignalSpy edited(edit, &QLineEdit::textEdited);
+  choose->click();
+  QCOMPARE(edit->text(), QStringLiteral("Zz Night"));
+  QCOMPARE(edited.count(), 1);
+  qunsetenv("GHOSTTY_RESOURCES_DIR");
 }
 
 void ProfilesTest::newTabButtonOffersProfilesAndManagement() {

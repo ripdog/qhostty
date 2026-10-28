@@ -65,10 +65,7 @@ class ProfileDialog : public QDialog {
       field.widget->setToolTip(setting.tooltip);
       form->addRow(setting.kind == Setting::Kind::Bool ? QString()
                                                        : setting.label,
-                   setting.kind == Setting::Kind::Font
-                       ? withFontButton(static_cast<QLineEdit*>(field.widget),
-                                        this)
-                       : field.widget);
+                   settingRowWidget(setting, field.widget, this));
       // The profile's own value, or what it would inherit.
       setSettingValue(field.widget,
                       m_settings.contains(setting.key)

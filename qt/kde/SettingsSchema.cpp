@@ -56,6 +56,15 @@ Setting font(const char* key,
   return setting;
 }
 
+Setting theme(const char* key,
+              const QString& label,
+              const QString& tip,
+              const QString& placeholder) {
+  Setting setting = text(key, label, tip, placeholder);
+  setting.kind = Setting::Kind::Theme;
+  return setting;
+}
+
 Setting size(const char* key, const QString& label, const QString& tip) {
   Setting setting = text(key, label, tip, {});
   setting.kind = Setting::Kind::Size;
@@ -103,7 +112,7 @@ QList<SettingsPage> settingsPages() {
            real("font-size", i18n("Font size:"),
                 i18n("The font size in points."), Setting::Read::Float, 6, 72,
                 1, 1, i18n(" pt")),
-           text("theme", i18n("Color theme:"),
+           theme("theme", i18n("Color theme:"),
                 i18n("The name of a Ghostty theme, such as \"Catppuccin "
                      "Mocha\". Use \"light:Name,dark:Name\" to follow the "
                      "desktop's light and dark mode."),

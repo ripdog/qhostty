@@ -534,9 +534,7 @@ private:
                                   setting.key);
       form->addRow(setting.kind == Setting::Kind::Bool ? QString()
                                                        : setting.label,
-                   setting.kind == Setting::Kind::Font
-                       ? withFontButton(static_cast<QLineEdit*>(field.widget), this)
-                       : field.widget);
+                   settingRowWidget(setting, field.widget, this));
       field.widget->setToolTip(setting.tooltip);
 
       field.fallback = readSetting(defaults, setting).value_or(QString());
