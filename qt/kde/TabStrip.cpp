@@ -7,6 +7,8 @@
 #include <KLocalizedString>
 
 #include <QAction>
+#include <QBoxLayout>
+#include <QTabBar>
 #include <QCursor>
 #include <QEvent>
 #include <QHBoxLayout>
@@ -125,6 +127,35 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
   strip->setVisible(!tabBar->isHidden());
   new FollowVisibility(tabBar, strip);
   return strip;
+}
+
+void applyTabBarLocation(QTabBar* tabBar, ghostty_config_t config) {
+  QWidget* strip = tabBar->parentWidget();
+  if (strip == nullptr ||
+      strip->objectName() != QLatin1String("qhostty-kde-tab-strip")) {
+    return;
+  }
+  const char* value = nullptr;
+  const bool bottom =
+      config != nullptr &&
+      ghostty_config_get(config, static_cast<void*>(&value),
+                         "gtk-tabs-location", std::strlen("gtk-tabs-location")) &&
+      value != nullptr && std::strcmp(value, "bottom") == 0;
+
+  // The tabs' rounded edge faces the terminals.
+  tabBar->setShape(bottom ? QTabBar::RoundedSouth : QTabBar::RoundedNorth);
+
+  QWidget* parent = strip->parentWidget();
+  auto* box = parent != nullptr ? qobject_cast<QBoxLayout*>(parent->layout())
+                                : nullptr;
+  if (box == nullptr || box->indexOf(strip) < 0) {
+    return;
+  }
+  const int wanted = bottom ? box->count() - 1 : 0;
+  if (box->indexOf(strip) != wanted) {
+    box->removeWidget(strip);
+    box->insertWidget(bottom ? -1 : 0, strip);
+  }
 }
 
 void extendTabMenu(QMenu* menu, TabMenuContext context) {

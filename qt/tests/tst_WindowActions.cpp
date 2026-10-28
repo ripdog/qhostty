@@ -195,6 +195,16 @@ void WindowActionsTest::calculatesQuickTerminalGeometry() {
 
   settings = {};
   settings.position = QuickTerminalSettings::Position::Center;
+  // Landscape: the first size is the width, the second the height.
+  settings.size.primary.tag = GHOSTTY_QUICK_TERMINAL_SIZE_PIXELS;
+  settings.size.primary.value.pixels = 1000;
+  settings.size.secondary.tag = GHOSTTY_QUICK_TERMINAL_SIZE_PIXELS;
+  settings.size.secondary.value.pixels = 600;
+  QCOMPARE(settings.geometry(QRect(0, 0, 1920, 1080)),
+           QRect(460, 240, 1000, 600));
+
+  settings = {};
+  settings.position = QuickTerminalSettings::Position::Center;
   QCOMPARE(settings.geometry(QRect(0, 0, 1080, 1920)),
            QRect(340, 560, 400, 800));
 }

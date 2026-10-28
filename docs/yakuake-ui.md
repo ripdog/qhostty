@@ -152,7 +152,7 @@ widget kind, so adding an option is one entry.
 | --- | --- |
 | Appearance | font family (with a picker of the installed monospaced fonts, `KFontChooser`), font size, colour theme, background opacity, cursor style, padding |
 | Terminal | shell command, starting directory, scrollback lines, copy on select, hide pointer while typing, confirm before closing, new tabs inherit the directory |
-| Window | show the tab bar (`always` gives the permanent strip of the reference), window decorations |
+| Window | show the tab bar (`always` gives the permanent strip of the reference), tab bar position (top or bottom), window decorations |
 | Drop-down | edge, width and height (each a percentage, pixels, or fill the screen; the labels follow the edge), screen, animation, hide on focus loss, keyboard focus |
 
 | Shortcuts | a key editor (`KKeySequenceWidget`) for the common actions, with a Global checkbox on each |
@@ -228,9 +228,22 @@ the compositor to size, instead of being given the screen's pixel width. The
 compositor keeps panels clear, so the pixel width overhung onto the next
 screen by the panel's width. Narrower sizes stay centred in the usable area.
 The same applies to full-height drop-downs on the left and right edges. This is
-a small change in `qt/src/QuickTerminal.cpp`, which is shared code. The
-centred drop-down's primary axis now follows Ghostty's documentation: height
-on a landscape screen.
+a small change in `qt/src/QuickTerminal.cpp`, which is shared code.
+
+`quick-terminal-size` holds a primary and a secondary size. On the top and
+bottom edges the primary is the height; on the left and right it is the width.
+A centred drop-down on a landscape screen takes the width first (default 800px)
+and the height second (default 400px), as in Ghostty's macOS code, although the
+config documentation says otherwise. The dialog's labels follow the edge.
+
+## Tab bar position
+
+`gtk-tabs-location = top|bottom` is an existing Ghostty key, so the bottom tab
+bar needs no new config. `applyTabBarLocation` (`qt/kde/TabStrip.cpp`, a hook
+with a no-op fallback) moves the whole strip, buttons included, below the
+terminals and turns the tabs' rounded edge to face them. `MainWindow::applyConfig`
+calls it, so a config reload moves the strip live. The Window page has a "Tab
+bar position" choice.
 
 ## The tray icon
 

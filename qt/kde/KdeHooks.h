@@ -82,6 +82,11 @@ void decorateContextMenu(QMenu* menu, ContextMenuContext context);
 // the window's own tab bar visibility rules still apply.
 QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context);
 
+// Puts the strip above or below the terminals, as the config's
+// gtk-tabs-location says. Called whenever the config is applied; it does
+// nothing until the strip is in a box layout.
+void applyTabBarLocation(QTabBar* tabBar, ghostty_config_t config);
+
 // Adds Konsole's session entries to the menu of one tab. The menu already
 // holds the frontend's entries; these go around them.
 void extendTabMenu(QMenu* menu, TabMenuContext context);
@@ -102,6 +107,7 @@ inline void decorateContextMenu(QMenu*, ContextMenuContext) {}
 inline QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext) {
   return tabBar;
 }
+inline void applyTabBarLocation(QTabBar*, ghostty_config_t) {}
 inline void extendTabMenu(QMenu*, TabMenuContext) {}
 inline bool closePrevented(const QWidget*) { return false; }
 inline void allowClose(QWidget*) {}

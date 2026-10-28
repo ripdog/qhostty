@@ -127,14 +127,14 @@ QRect QuickTerminalSettings::geometry(const QRect& screenGeometry) const {
       height = configSize(size.primary, screenHeight, 400);
       break;
     case Position::Center:
-      // The primary axis is the height on a landscape screen and the width
-      // on a portrait one.
+      // Ghostty's own implementation: on a landscape screen the primary
+      // size is the width, on a portrait one it is the height.
       if (screenWidth >= screenHeight) {
-        height = configSize(size.primary, screenHeight, 400);
-        width = configSize(size.secondary, screenWidth, 800);
+        width = configSize(size.primary, screenWidth, 800);
+        height = configSize(size.secondary, screenHeight, 400);
       } else {
-        width = configSize(size.primary, screenWidth, 400);
-        height = configSize(size.secondary, screenHeight, 800);
+        width = configSize(size.secondary, screenWidth, 400);
+        height = configSize(size.primary, screenHeight, 800);
       }
       break;
   }

@@ -2,7 +2,10 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QBoxLayout>
+#include <QFile>
 #include <QMenu>
+#include <QTemporaryDir>
 #include <QTabBar>
 #include <QToolButton>
 #include <QtTest>
@@ -26,6 +29,7 @@ class TabStripTest : public QObject {
  private slots:
   void newTabButtonRunsTheWindowsNewTab();
   void stripFollowsTheTabBarVisibility();
+  void stripMovesBelowTheTerminals();
   void mainMenuHasHelpQuickOptionsAndSettings();
   void mainMenuRunsBindingsAndFollowsFullScreen();
   void menuHasKonsoleSessionEntries();
@@ -98,6 +102,45 @@ struct MenuFixture {
 };
 
 }  // namespace
+
+void TabStripTest::stripMovesBelowTheTerminals() {
+  QTemporaryDir dir;
+  QFile file(dir.filePath(QStringLiteral("config")));
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  file.write("gtk-tabs-location = bottom\n");
+  file.close();
+  ghostty_config_t bottom = ghostty_config_new();
+  ghostty_config_load_file(bottom, QFile::encodeName(file.fileName()).constData());
+  ghostty_config_finalize(bottom);
+  ghostty_config_t top = ghostty_config_new();
+  ghostty_config_finalize(top);
+
+  QWidget window;
+  auto* layout = new QVBoxLayout(&window);
+  auto* tabBar = new QTabBar(&window);
+  QWidget* strip = qhosttykde::wrapTabBar(
+      tabBar, {[]() { return ghostty_config_t(nullptr); }, []() {},
+               [](const QString&) {}});
+  auto* terminals = new QWidget(&window);
+  layout->addWidget(strip);
+  layout->addWidget(terminals, 1);
+
+  qhosttykde::applyTabBarLocation(tabBar, top);
+  QCOMPARE(layout->indexOf(strip), 0);
+  QCOMPARE(tabBar->shape(), QTabBar::RoundedNorth);
+
+  qhosttykde::applyTabBarLocation(tabBar, bottom);
+  QCOMPARE(layout->indexOf(strip), 1);
+  QCOMPARE(layout->indexOf(terminals), 0);
+  QCOMPARE(tabBar->shape(), QTabBar::RoundedSouth);
+
+  qhosttykde::applyTabBarLocation(tabBar, top);
+  QCOMPARE(layout->indexOf(strip), 0);
+  QCOMPARE(tabBar->shape(), QTabBar::RoundedNorth);
+
+  ghostty_config_free(bottom);
+  ghostty_config_free(top);
+}
 
 void TabStripTest::mainMenuHasHelpQuickOptionsAndSettings() {
   QWidget window;
@@ -229,6 +272,9 @@ void TabStripTest::shellExitIsNotPrevented() {
 }
 
 int main(int argc, char** argv) {
+  if (ghostty_init(static_cast<uintptr_t>(argc), argv) != 0) {
+    return EXIT_FAILURE;
+  }
   QApplication app(argc, argv);
   TabStripTest test;
   return QTest::qExec(&test, argc, argv);

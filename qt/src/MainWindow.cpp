@@ -40,7 +40,6 @@ MainWindow::MainWindow(GhosttyApp* app,
   m_tabBar->setExpanding(false);
   m_tabBar->setElideMode(Qt::ElideRight);
   m_tabBar->setContextMenuPolicy(Qt::CustomContextMenu);
-  applyConfig(m_app->config());
 
   auto* central = new QWidget(this);
   auto* layout = new QVBoxLayout(central);
@@ -63,6 +62,7 @@ MainWindow::MainWindow(GhosttyApp* app,
                  }}));
   layout->addWidget(m_stack, 1);
   setCentralWidget(central);
+  applyConfig(m_app->config());
   resize(1000, 650);
 
   connect(m_tabBar, &QTabBar::currentChanged, m_stack,
@@ -138,6 +138,7 @@ void MainWindow::applyConfig(ghostty_config_t config) {
     m_tabBarVisibility = TabBarVisibility::Auto;
   }
   updateTabBarVisibility();
+  qhosttykde::applyTabBarLocation(m_tabBar, config);
 }
 
 int MainWindow::addTab(const ghostty_surface_config_s* baseConfig) {

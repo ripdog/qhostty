@@ -77,13 +77,23 @@ class SizeEdit : public QWidget {
     m_changed = std::move(callback);
   }
 
-  // The dimension the first value sets is the height for a terminal on the
-  // top or bottom edge, and the width for one on the left or right.
+  // Which dimension the first value sets depends on the edge: the height on
+  // the top and bottom, the width on the left and right. A centred terminal
+  // follows the screen's shape, and the width is first on a landscape one.
   void setPosition(const QString& position) {
-    const bool sideways = position == QStringLiteral("left") ||
-                          position == QStringLiteral("right");
-    m_label[0]->setText(sideways ? i18n("Width:") : i18n("Height:"));
-    m_label[1]->setText(sideways ? i18n("Height:") : i18n("Width:"));
+    const bool widthFirst = position != QStringLiteral("top") &&
+                            position != QStringLiteral("bottom");
+    m_centered = position == QStringLiteral("center");
+    m_label[0]->setText(widthFirst ? i18n("Width:") : i18n("Height:"));
+    m_label[1]->setText(widthFirst ? i18n("Height:") : i18n("Width:"));
+    // Edges default to filling the screen; a centred terminal does not.
+    for (QComboBox* unit : m_unit) {
+      unit->setItemText(0, m_centered ? i18n("Default size")
+                                      : i18n("Fill the screen"));
+    }
+    m_label[0]->setToolTip(m_centered ? i18n("On a portrait screen, the "
+                                             "first value is the height.")
+                                      : QString());
   }
 
   [[nodiscard]] QString value() const {
@@ -94,7 +104,9 @@ class SizeEdit : public QWidget {
     }
     // The second value has to follow a first, so a first left to Ghostty
     // is written as the size it already uses.
-    return (primary.isEmpty() ? QStringLiteral("400px") : primary) +
+    return (primary.isEmpty() ? QString::fromLatin1(m_centered ? "800px"
+                                                                : "400px")
+                              : primary) +
            (secondary.isEmpty() ? QString() : QLatin1Char(',') + secondary);
   }
 
@@ -146,6 +158,7 @@ class SizeEdit : public QWidget {
     }
   }
 
+  bool m_centered = false;
   QLabel* m_label[2] = {};
   QComboBox* m_unit[2] = {};
   QDoubleSpinBox* m_amount[2] = {};
