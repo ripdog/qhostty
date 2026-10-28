@@ -458,6 +458,9 @@ void WindowActionsTest::routesTabAndSplitActions() {
 }
 
 int main(int argc, char** argv) {
+  // The app reads the user's own config, which may bind global shortcuts;
+  // registering those from a test would take the key from the running app.
+  qputenv("QHOSTTY_DISABLE_GLOBAL_SHORTCUTS", "1");
   if (ghostty_init(static_cast<uintptr_t>(argc), argv) != 0) {
     return EXIT_FAILURE;
   }
