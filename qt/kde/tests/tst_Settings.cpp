@@ -516,9 +516,10 @@ void SettingsTest::shortcutPageSavesToItsOwnFile() {
   QVERIFY(key != nullptr && global != nullptr);
   QVERIFY(!global->isEnabled());
 
+  // The first key on the drop-down row ticks Global by itself.
   key->setKeySequence(QKeySequence(Qt::Key_Insert));
   QVERIFY(global->isEnabled());
-  global->setChecked(true);
+  QVERIFY(global->isChecked());
   auto* apply = harness.button(QDialogButtonBox::Apply);
   QVERIFY(apply->isEnabled());
   apply->click();

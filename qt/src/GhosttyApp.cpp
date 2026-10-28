@@ -197,6 +197,14 @@ bool GhosttyApp::initialize() {
 
   m_globalShortcuts = new GlobalShortcuts(this, this);
   m_globalShortcuts->refresh(m_config);
+  qhosttykde::installTrayIcon(
+      {[this]() { return m_config; },
+       [this](const QString& binding) {
+         return binding == QStringLiteral("reload_config")
+                    ? reloadConfig()
+                    : performBindingAction(binding);
+       },
+       [this]() { createWindow(); }});
 
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {

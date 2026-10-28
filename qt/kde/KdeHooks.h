@@ -47,7 +47,20 @@ struct TabMenuContext {
   std::function<void()> closeTab;
 };
 
+// What the system tray icon needs from the application. It works without any
+// window being open, so it cannot use a window's own bindings.
+struct TrayContext {
+  ConfigGetter config;
+  std::function<void(const QString&)> runBinding;
+  std::function<void()> newWindow;
+};
+
 #ifdef QHOSTTY_KDE
+// Puts an icon in the system tray: a click shows or hides the drop-down
+// terminal, and its menu opens windows and settings. This is what shows that
+// Qhostty is running while no window is open.
+void installTrayIcon(TrayContext context);
+
 // Loads the defaults Qhostty-KDE prefers over Ghostty's own. Call before the
 // user's files, so any of them can still change what it sets.
 void loadKdeDefaults(ghostty_config_t config);
@@ -82,6 +95,7 @@ inline constexpr const char* preventClosingProperty =
     "qhostty-kde-prevent-closing";
 void allowClose(QWidget* tab);
 #else
+inline void installTrayIcon(TrayContext) {}
 inline void loadKdeDefaults(ghostty_config_t) {}
 inline void loadManagedSettings(ghostty_config_t) {}
 inline void decorateContextMenu(QMenu*, ContextMenuContext) {}

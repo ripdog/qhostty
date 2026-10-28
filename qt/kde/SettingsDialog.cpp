@@ -204,7 +204,9 @@ class SettingsDialog : public KPageDialog {
     grid->setColumnStretch(1, 1);
     grid->addWidget(new QLabel(i18n("Action")), 0, 0);
     grid->addWidget(new QLabel(i18n("Shortcut")), 0, 1);
-    grid->addWidget(new QLabel(i18n("Global")), 0, 2);
+    auto* globalHeader = new QLabel(i18n("Global"));
+    globalHeader->setToolTip(i18n("Works while another window has focus"));
+    grid->addWidget(globalHeader, 0, 2);
 
     // Without the dialog's own file, so a row can tell what it changed.
     ghostty_config_t base = baseConfig();
@@ -244,6 +246,14 @@ class SettingsDialog : public KPageDialog {
       auto changed = [this, key = row.key]() {
         for (const ShortcutRow& other : m_shortcuts) {
           if (other.key == key) {
+            // A drop-down terminal that only answers while a Qhostty window
+            // has focus is rarely what is wanted, so recording its first key
+            // ticks Global. It can be unticked.
+            if (!other.global->isEnabled() && !key->keySequence().isEmpty() &&
+                other.action.action ==
+                    QStringLiteral("toggle_quick_terminal")) {
+              other.global->setChecked(true);
+            }
             other.global->setEnabled(!key->keySequence().isEmpty());
           }
         }

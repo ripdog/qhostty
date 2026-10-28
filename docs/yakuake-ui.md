@@ -169,6 +169,9 @@ Pressing Insert, with Global ticked, for "Show or Hide the Drop-down
 Terminal" writes `keybind = global:insert=toggle_quick_terminal`, which the
 existing KGlobalAccel support registers with the desktop.
 
+- A drop-down terminal that only answers while a Qhostty window has focus is
+  rarely wanted, so recording the first key on that row ticks Global for you.
+  Without `global:` the key is an ordinary in-window binding.
 - They are saved in `~/.config/qhostty/shortcuts.conf`, a file only the dialog
   writes and replaces as a whole on each Apply, so it never needs to merge
   with hand-written lines. It loads after `settings.conf`.
@@ -214,6 +217,19 @@ How the dialog behaves:
 - A test loads every choice and range in the table through the Ghostty core
   and checks for diagnostics, so a renamed enum value in a core update fails
   a test instead of a user's config.
+
+## The tray icon
+
+*Done* (`qt/kde/TrayIcon.cpp`). A `KStatusNotifierItem` shows that Qhostty is
+running even with no window open, which is how the drop-down is meant to be
+used: the application keeps running and a global key brings the terminal down.
+A click on the icon runs the same toggle as the key. The menu has Show or Hide
+the Drop-down Terminal, New Window, Configure Qhostty… and Quit. It takes
+callbacks from the application rather than a window's key bindings, so it works
+with no window open.
+
+The icon is always shown in the KDE build. A setting to hide it would need
+storage of its own, since Ghostty has no key for it.
 
 ## Profiles
 
