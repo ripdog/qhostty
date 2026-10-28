@@ -119,13 +119,13 @@ The original bridge made Qt's OpenGL context current and had Ghostty draw into t
 
 **Complete when:** Qhostty is reliable enough to replace Ghostty for daily use.
 
-## Milestone 7: Yakuake-style KDE interface (planned)
+## Milestone 7: KDE interface (in progress, fork-only)
 
-Make Qhostty feel like a KDE application, with Yakuake as the reference: more icons and colour, a graphical settings dialog, more one- and two-click actions, and deeper KDE integration. The design, the feature map and open questions are in [docs/yakuake-ui.md](docs/yakuake-ui.md).
+Make Qhostty-KDE feel like a KDE application, with Konsole's menus as the reference (Yakuake supplied the screenshots): more icons and colour, a graphical settings dialog, more one- and two-click actions, and deeper KDE integration. The design, the feature map and open questions are in [docs/yakuake-ui.md](docs/yakuake-ui.md).
 
 Steps, in order:
 
-1. Icons and shortcut hints in the terminal context menu.
+1. Icons and shortcut hints in the terminal context menu. *Done.*
 2. Terminal context menu to match the reference: Find, Scrollback, Read-Only, Allow Mouse Tracking, Open File Manager, Open Folder With.
 3. Tab strip: `+` button, close buttons, tab context menu, Prevent Closing.
 4. Main menu with KDE's Help menu, Quick Options, and Settings entries.

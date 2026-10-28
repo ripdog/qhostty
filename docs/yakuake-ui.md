@@ -1,12 +1,36 @@
-# A Yakuake-style KDE interface
+# A KDE interface for Qhostty-KDE
 
-This is the design brief for making Qhostty feel like a KDE application, with
-[Yakuake](https://apps.kde.org/yakuake/) as the reference. It records what
-the reference does, where Qhostty is today, and how to close the gap.
+This is the design brief for making the Qhostty-KDE fork feel like a KDE
+application. The reference is **Konsole's menus and settings, with a
+Quake-style drop-down as one way to show the window**. The screenshots below
+come from [Yakuake](https://apps.kde.org/yakuake/), which is Konsole's menus
+in a drop-down shell. Yakuake is a source of screenshots, not a target: the
+drop-down is not special-cased in this design (see "Principles").
 
-Nothing here is implemented yet. Statements about libraries and Ghostty
-actions come from reading the code and the installed KDE Frameworks. Where
-something has not been verified, it says so.
+Statements about libraries and Ghostty actions come from reading the code and
+the installed KDE Frameworks. Where something has not been verified, it says
+so. Progress is tracked in the "Plan" section.
+
+## Principles
+
+1. **Use the KDE libraries, not imitations of them.** Where a KDE Framework
+   provides the behaviour (`KIconTheme`, `KXmlGui`, `KConfigDialog`,
+   `KNotification`, `KIO`, `KService`, `KGlobalAccel`), call it. Approximating
+   KDE behaviour with plain Qt widgets is a last resort, used only when no
+   framework covers the case. Konsole's own `konsolepart` is not usable, but
+   the small libraries beneath it are.
+2. **Keep the diff against Qhostty small.** This fork sits two merges from
+   Ghostty (Ghostty, then Qhostty, then this fork). Everything this fork adds
+   lives in new files under `qt/kde/`, and the shared frontend gets a call to
+   a hook declared in `qt/kde/KdeHooks.h`, not an edit to its logic. Each
+   hook has a no-op fallback so call sites carry no `#ifdef`. A change that
+   cannot be made as a hook is a change to propose upstream or to keep small.
+3. **No drop-down mechanics in the UI layer.** The window, the tab strip and
+   the menus are the same whether the window is a normal window or a
+   drop-down. Drop-down behaviour (position, size, screen, autohide) stays
+   behind the existing Ghostty config keys and the existing `QuickTerminal`.
+   The settings dialog will edit those keys like any others. Whether they
+   work well enough in practice has not been tested.
 
 ## Goals
 
@@ -30,7 +54,9 @@ icon on nearly every entry and the shortcut shown on the right:
 
 - Help: What's This?, Report Bug…, About Yakuake, About KDE
 - Quick Options: Full Screen Mode (toggle), Keep window open when it loses
-  focus (toggle), and Screen, Width and Height submenus
+  focus (toggle), and Screen, Width and Height submenus. These three are
+  Yakuake's drop-down options. Konsole has no equivalent, so they are shown
+  only as config-key edits (see the feature map).
 - Settings: Manage Profiles…, Configure Keyboard Shortcuts…, Configure
   Notifications…, Configure Yakuake…
 - Quit
@@ -70,12 +96,12 @@ shortcuts shown, and the interesting actions are one submenu deeper.
 ## Feature map
 
 "Ghostty has it" means a binding action or config key exists in this tree.
-Anything else needs Qhostty-side code.
+Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 
 | Reference feature | Qhostty today | Approach |
 | --- | --- | --- |
-| Icons on menu entries | none | `QIcon::fromTheme` with freedesktop names (`edit-copy`, `edit-paste`, `edit-find`, `view-split-left-right`, `view-split-top-bottom`, `tab-new`, `tab-close`, `window-close`, `configure`, `configure-shortcuts`, `configure-notifications`, `help-about`, `application-exit`, `view-fullscreen`, `folder-open`). Colour comes from the Breeze icon theme and the active colour scheme. |
-| Shortcut shown beside each entry | none | Ask Ghostty for the trigger bound to each action (`ghostty_config_trigger`) and show it as the action's shortcut text. |
+| Icons on menu entries | **done for the terminal context menu** (`qt/kde/ContextMenuDecoration.cpp`) | `KIconTheme::initTheme()` plus `QIcon::fromTheme` with freedesktop names (`edit-copy`, `edit-paste`, `edit-find`, `view-split-left-right`, `view-split-top-bottom`, `tab-new`, `tab-close`, `window-close`, `configure`, `configure-shortcuts`, `configure-notifications`, `help-about`, `application-exit`, `view-fullscreen`, `folder-open`). Colour comes from the Breeze icon theme and the active colour scheme. |
+| Shortcut shown beside each entry | **done for the terminal context menu** | Ask Ghostty for the trigger bound to each action (`ghostty_config_trigger`), convert it with `keySequenceFromTrigger`, and show it as tab-separated text so no real Qt shortcut competes with the terminal. Refreshed each time the menu opens, so it follows config reloads. |
 | `+` button on the tab strip | none | `QToolButton` in the tab bar corner. A long-press or arrow opens a profile menu once profiles exist. |
 | Tab: Split Left/Right, Top/Bottom | Ghostty has it (`new_split:*`) | Rename to match the reference, add icons. |
 | Tab: Rename Session | Ghostty has it (`prompt_tab_title`) | Reuse. |
@@ -189,18 +215,19 @@ valuable enough to want by default:
 
 All of these are present as CMake packages on the development machine.
 
-**Recommendation:** add a CMake option, `QHOSTTY_KDE`, on by default when the
-packages are found. Without it, Qhostty builds as it does today, with plain
-Qt menus and no KDE-only features. That keeps the "does not depend on
-anything from KDE" property the README currently advertises for people who
-want it, while the default build gets the integrated UI.
+**Decision:** a CMake option, `QHOSTTY_KDE`, on by default when the packages
+are found (`qt/kde/CMakeLists.txt`). Without it, the frontend builds as
+upstream Qhostty does, with plain Qt menus. The option also keeps this fork's
+code out of the way when merging from Qhostty.
 
 ## Plan
 
 In order, each step usable on its own:
 
-1. **Icons and shortcuts in the terminal context menu.** Cheap, visible, and
-   settles how icons and trigger text are looked up.
+1. **Icons and shortcuts in the terminal context menu.** *Done.* Settled how
+   icons and trigger text are looked up. The shared diff is three lines in
+   `TerminalWidget.cpp` and five in `CMakeLists.txt`; the rest is under
+   `qt/kde/`.
 2. **Terminal context menu to match the reference:** Find, Scrollback,
    Read-Only, Allow Mouse Tracking, Open File Manager, Open Folder With.
 3. **Tab strip:** `+` button, close buttons, tab context menu (split
@@ -225,9 +252,8 @@ Steps 1 to 4 need no change to the Ghostty core.
 - **Keybind editor.** A table editor for Ghostty `keybind` lines, with
   conflict detection, is real work and is not required for the first
   settings dialog.
-- **Drop-down versus normal window.** Yakuake is always a drop-down.
-  Qhostty has both a normal window and a quick terminal. The tab strip and
-  menus should be shared. Whether the drop-down gets its own menu button or
-  reuses the window's needs a decision.
-- **How KDE-only to go.** The `QHOSTTY_KDE` option above is a
-  recommendation, not a decision.
+- **Drop-down versus normal window.** Qhostty has both a normal window and a
+  quick terminal. The tab strip and menus are shared (see "Principles"). Whether
+  the drop-down gets its own menu button or reuses the window's needs a
+  decision. The existing quick-terminal config keys have not been tested
+  against this UI.

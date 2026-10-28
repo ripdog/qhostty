@@ -4,6 +4,7 @@
 #include "InputCoordinates.h"
 #include "InspectorWindow.h"
 #include "KeyEventTranslation.h"
+#include "KdeHooks.h"
 
 #include <QAction>
 #include <QApplication>
@@ -218,6 +219,8 @@ void TerminalWidget::setupContextMenu() {
   addBindingAction(configMenu, tr("Reload Configuration"),
                    QStringLiteral("reload_config"));
 
+  qhosttykde::decorateContextMenu(m_contextMenu,
+                                  [this]() { return m_app->config(); });
   connect(m_contextMenu, &QMenu::aboutToHide, this,
           [this]() { setFocus(Qt::PopupFocusReason); });
 }

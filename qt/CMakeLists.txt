@@ -83,6 +83,10 @@ set_target_properties(qhostty PROPERTIES
 )
 
 include(CTest)
+add_subdirectory(kde)
+if(TARGET qhostty_kde)
+  target_link_libraries(qhostty_frontend PUBLIC qhostty_kde)
+endif()
 if(BUILD_TESTING)
   find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
   qt_add_executable(qhostty_split_algorithms_test
