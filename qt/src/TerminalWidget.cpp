@@ -224,7 +224,9 @@ void TerminalWidget::setupContextMenu() {
       {[this]() { return m_app->config(); },
        [this](const QString& binding) { runBindingAction(binding); },
        [this]() { return m_workingDirectory; },
-       [this]() { return m_readonlyBadge->isVisible(); }});
+       [this]() { return m_readonlyBadge->isVisible(); },
+       [this]() { return property("qhosttyProfile").toString(); },
+       [this](const QString& profile) { m_app->applyProfile(this, profile); }});
   connect(m_contextMenu, &QMenu::aboutToHide, this,
           [this]() { setFocus(Qt::PopupFocusReason); });
 }
@@ -1020,6 +1022,12 @@ void TerminalWidget::createSurface() {
                          nullptr;
   if (m_dmabufUnusable) {
     ghostty_surface_report_presentation_health(m_surface, false);
+  }
+
+  // A tab or split opened with a profile starts with its settings.
+  if (const QString profile = property("qhosttyProfile").toString();
+      !profile.isEmpty()) {
+    m_app->applyProfile(this, profile);
   }
 }
 

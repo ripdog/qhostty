@@ -64,6 +64,8 @@ TerminalWidget* TerminalTab::newSplit(
   auto* terminal = new TerminalWidget(m_app, nullptr, &config);
   source->freeInheritedConfig(config);
   connectTerminal(terminal);
+  // A split of a terminal with a profile has the same profile.
+  m_app->applyProfile(terminal, source->property("qhosttyProfile").toString());
 
   const bool horizontal = direction == GHOSTTY_SPLIT_DIRECTION_LEFT ||
                           direction == GHOSTTY_SPLIT_DIRECTION_RIGHT;

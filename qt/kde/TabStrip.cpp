@@ -2,6 +2,8 @@
 
 #include "KeySequenceFromTrigger.h"
 #include "MainMenu.h"
+#include "Profiles.h"
+#include "SettingsDialog.h"
 #include "ShortcutHints.h"
 
 #include <KLocalizedString>
@@ -92,6 +94,36 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
   newTab->setIcon(QIcon::fromTheme(QStringLiteral("tab-new")));
   newTab->setToolTip(newTabToolTip(context.config));
   newTab->setFocusPolicy(Qt::NoFocus);
+  // The arrow lists the profiles to open a tab with.
+  auto* profileMenu = new QMenu(newTab);
+  profileMenu->setObjectName(QStringLiteral("qhostty-kde-new-tab-menu"));
+  QObject::connect(
+      profileMenu, &QMenu::aboutToShow, profileMenu, [profileMenu, context]() {
+        profileMenu->clear();
+        for (const QString& name : profileNames()) {
+          QAction* action = profileMenu->addAction(
+              QIcon::fromTheme(QStringLiteral("utilities-terminal")), name);
+          QObject::connect(action, &QAction::triggered, profileMenu,
+                           [context, name]() {
+                             if (context.newTabWithProfile) {
+                               context.newTabWithProfile(name);
+                             }
+                           });
+        }
+        if (!profileMenu->isEmpty()) {
+          profileMenu->addSeparator();
+        }
+        QAction* manage = profileMenu->addAction(
+            QIcon::fromTheme(QStringLiteral("configure")),
+            i18n("Manage Profiles…"));
+        QObject::connect(manage, &QAction::triggered, profileMenu,
+                         [profileMenu, context]() {
+                           showSettingsDialog(profileMenu->parentWidget(),
+                                              context, profilesPage);
+                         });
+      });
+  newTab->setMenu(profileMenu);
+  newTab->setPopupMode(QToolButton::MenuButtonPopup);
   QObject::connect(newTab, &QToolButton::clicked, newTab,
                    [newTab, config = context.config,
                     action = std::move(context.newTab)]() {

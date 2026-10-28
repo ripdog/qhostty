@@ -6,6 +6,7 @@
 
 #include <ghostty.h>
 
+#include <QByteArray>
 #include <QString>
 #include <QTabBar>
 
@@ -24,6 +25,9 @@ struct ContextMenuContext {
   std::function<void(const QString&)> runBinding;
   std::function<QString()> workingDirectory;
   std::function<bool()> readOnly;
+  // The terminal's profile ("" for none), and a way to change it.
+  std::function<QString()> currentProfile = {};
+  std::function<void(const QString&)> switchProfile = {};
 };
 
 // What the tab strip needs from the window that owns it.
@@ -32,6 +36,8 @@ struct TabStripContext {
   std::function<void()> newTab;
   // Runs a Ghostty binding action on the window's current terminal.
   std::function<void(const QString&)> runBinding;
+  // Opens a tab with a profile's command, directory and settings.
+  std::function<void(const QString&)> newTabWithProfile = {};
 };
 
 // What a tab's context menu needs to act on the tab it was opened on.
@@ -45,6 +51,13 @@ struct TabMenuContext {
   std::function<void(const QString&)> runBinding;
   // Closes the tab, as the window does for its own close button.
   std::function<void()> closeTab;
+};
+
+// What a profile asks for when a terminal starts. A live shell cannot change
+// either, so these only matter for a new tab.
+struct ProfileLaunch {
+  QByteArray command;
+  QByteArray workingDirectory;
 };
 
 // What the system tray icon needs from the application. It works without any
@@ -72,6 +85,13 @@ void installTrayIcon(TrayContext context);
 // Loads the defaults Qhostty-KDE prefers over Ghostty's own. Call before the
 // user's files, so any of them can still change what it sets.
 void loadKdeDefaults(ghostty_config_t config);
+
+// Loads a profile's settings into a configuration that is being built. Call
+// after loadManagedSettings, so a profile beats the dialog's own settings.
+void loadProfile(ghostty_config_t config, const QString& name);
+
+// The command and working directory a profile sets, for a new terminal.
+ProfileLaunch profileLaunch(const QString& name);
 
 // Loads the settings dialog's saved settings into a configuration that is
 // being built. Call after the user's own files, so the dialog's choices win,
@@ -114,6 +134,8 @@ inline bool notify(NotificationEvent, const QString&, const QString&) {
 inline void installTrayIcon(TrayContext) {}
 inline void loadKdeDefaults(ghostty_config_t) {}
 inline void loadManagedSettings(ghostty_config_t) {}
+inline void loadProfile(ghostty_config_t, const QString&) {}
+inline ProfileLaunch profileLaunch(const QString&) { return {}; }
 inline void decorateContextMenu(QMenu*, ContextMenuContext) {}
 inline QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext) {
   return tabBar;

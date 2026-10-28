@@ -46,7 +46,12 @@ qt_add_library(qhostty_kde STATIC
   ${QHOSTTY_KDE_DIR}/MainMenu.h
   ${QHOSTTY_KDE_DIR}/ManagedSettings.cpp
   ${QHOSTTY_KDE_DIR}/ManagedSettings.h
+  ${QHOSTTY_KDE_DIR}/ProfileDialog.cpp
+  ${QHOSTTY_KDE_DIR}/Profiles.cpp
+  ${QHOSTTY_KDE_DIR}/Profiles.h
   ${QHOSTTY_KDE_DIR}/Notifications.cpp
+  ${QHOSTTY_KDE_DIR}/SettingFields.cpp
+  ${QHOSTTY_KDE_DIR}/SettingFields.h
   ${QHOSTTY_KDE_DIR}/SettingsDialog.cpp
   ${QHOSTTY_KDE_DIR}/SettingsDialog.h
   ${QHOSTTY_KDE_DIR}/SettingsSchema.cpp
@@ -147,6 +152,18 @@ if(BUILD_TESTING)
   set_tests_properties(qhostty_kde_notifications PROPERTIES
     ENVIRONMENT
       "QT_QPA_PLATFORM=offscreen;DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent")
+
+  qt_add_executable(qhostty_kde_profiles_test
+    ${QHOSTTY_KDE_DIR}/tests/tst_Profiles.cpp)
+  target_compile_options(qhostty_kde_profiles_test PRIVATE
+    -Wall -Wextra -Wpedantic)
+  target_link_libraries(qhostty_kde_profiles_test PRIVATE
+    qhostty_kde Qt6::Test)
+  set_target_properties(qhostty_kde_profiles_test PROPERTIES
+    BUILD_RPATH "${GHOSTTY_PREFIX}/lib")
+  add_test(NAME qhostty_kde_profiles COMMAND qhostty_kde_profiles_test)
+  set_tests_properties(qhostty_kde_profiles PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   qt_add_executable(qhostty_kde_tabs_integration_test
     ${QHOSTTY_KDE_DIR}/tests/tst_TabStripIntegration.cpp)

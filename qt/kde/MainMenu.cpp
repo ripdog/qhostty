@@ -100,6 +100,12 @@ QMenu* createMainMenu(QWidget* parent, const TabStripContext& context) {
       menu);
   notifications->setObjectName(QStringLiteral("qhostty-kde-notifications"));
   menu->addAction(notifications);
+  QAction* profiles = menu->addAction(
+      QIcon::fromTheme(QStringLiteral("configure")), i18n("Manage Profiles…"));
+  profiles->setObjectName(QStringLiteral("qhostty-kde-manage-profiles"));
+  QObject::connect(profiles, &QAction::triggered, parent, [parent, context]() {
+    showSettingsDialog(parent, context, profilesPage);
+  });
   addEntry(menu, i18n("Open Configuration File"),
            QStringLiteral("document-edit"),
            QStringLiteral("open_config"), context);

@@ -59,7 +59,8 @@ MainWindow::MainWindow(GhosttyApp* app,
                    if (tab != nullptr && tab->activeTerminal() != nullptr) {
                      tab->activeTerminal()->runBindingAction(binding);
                    }
-                 }}));
+                 },
+                 [this](const QString& profile) { addProfileTab(profile); }}));
   layout->addWidget(m_stack, 1);
   setCentralWidget(central);
   applyConfig(m_app->config());
@@ -139,6 +140,36 @@ void MainWindow::applyConfig(ghostty_config_t config) {
   }
   updateTabBarVisibility();
   qhosttykde::applyTabBarLocation(m_tabBar, config);
+}
+
+void MainWindow::addProfileTab(const QString& profile) {
+  TerminalTab* current = currentTab();
+  TerminalWidget* source = current != nullptr ? current->activeTerminal()
+                                              : nullptr;
+  ghostty_surface_config_s config =
+      source != nullptr ? source->inheritedConfig(GHOSTTY_SURFACE_CONTEXT_TAB)
+                        : ghostty_surface_config_new();
+  // What a live shell cannot change is given when the tab starts.
+  const qhosttykde::ProfileLaunch launch = qhosttykde::profileLaunch(profile);
+  // The inherited strings belong to the surface they came from, and go back
+  // before they are freed.
+  const char* inheritedCommand = config.command;
+  const char* inheritedDirectory = config.working_directory;
+  if (!launch.command.isEmpty()) {
+    config.command = launch.command.constData();
+  }
+  if (!launch.workingDirectory.isEmpty()) {
+    config.working_directory = launch.workingDirectory.constData();
+  }
+  const int index = addTab(&config);
+  config.command = inheritedCommand;
+  config.working_directory = inheritedDirectory;
+  if (source != nullptr) {
+    source->freeInheritedConfig(config);
+  }
+  if (auto* tab = qobject_cast<TerminalTab*>(m_stack->widget(index))) {
+    m_app->applyProfile(tab->activeTerminal(), profile);
+  }
 }
 
 int MainWindow::addTab(const ghostty_surface_config_s* baseConfig) {

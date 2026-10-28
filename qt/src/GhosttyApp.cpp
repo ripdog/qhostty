@@ -28,7 +28,7 @@
 #include <optional>
 
 namespace {
-ghostty_config_t loadConfig() {
+ghostty_config_t loadConfig(const QString& profile = {}) {
   ghostty_config_t config = ghostty_config_new();
   if (config == nullptr) {
     return nullptr;
@@ -37,6 +37,7 @@ ghostty_config_t loadConfig() {
   qhosttykde::loadKdeDefaults(config);
   ghostty_config_load_default_files(config);
   qhosttykde::loadManagedSettings(config);
+  qhosttykde::loadProfile(config, profile);
   ghostty_config_load_cli_args(config);
   ghostty_config_load_recursive_files(config);
   ghostty_config_finalize(config);
@@ -234,17 +235,42 @@ bool GhosttyApp::reloadConfig(bool soft) {
 
   if (soft) {
     ghostty_app_update_config(m_app, m_config);
-    return true;
-  }
+  } else {
+    ghostty_config_t replacement = loadConfig();
+    if (replacement == nullptr) {
+      return false;
+    }
+    logDiagnostics(replacement);
 
-  ghostty_config_t replacement = loadConfig();
-  if (replacement == nullptr) {
+    ghostty_app_update_config(m_app, replacement);
+    ghostty_config_free(replacement);
+  }
+  // The update gave every terminal the app's config; profiles go back on.
+  for (TerminalWidget* surface : std::as_const(m_surfaces)) {
+    const QString profile = surface->property("qhosttyProfile").toString();
+    if (!profile.isEmpty()) {
+      applyProfile(surface, profile);
+    }
+  }
+  return true;
+}
+
+bool GhosttyApp::applyProfile(TerminalWidget* widget, const QString& profile) {
+  if (widget == nullptr) {
     return false;
   }
-  logDiagnostics(replacement);
-
-  ghostty_app_update_config(m_app, replacement);
-  ghostty_config_free(replacement);
+  widget->setProperty("qhosttyProfile", profile);
+  // A surface that does not exist yet picks the profile up when it is made.
+  if (widget->surface() == nullptr) {
+    return true;
+  }
+  ghostty_config_t config = loadConfig(profile);
+  if (config == nullptr) {
+    return false;
+  }
+  logDiagnostics(config);
+  ghostty_surface_update_config(widget->surface(), config);
+  ghostty_config_free(config);
   return true;
 }
 
@@ -252,6 +278,11 @@ bool GhosttyApp::reloadConfig(TerminalWidget* widget, bool soft) {
   if (widget == nullptr || widget->surface() == nullptr ||
       m_config == nullptr) {
     return false;
+  }
+
+  if (const QString profile = widget->property("qhosttyProfile").toString();
+      !profile.isEmpty()) {
+    return applyProfile(widget, profile);
   }
 
   if (soft) {

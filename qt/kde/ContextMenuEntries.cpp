@@ -1,5 +1,7 @@
 #include "ContextMenuEntries.h"
 
+#include "Profiles.h"
+
 #include <KApplicationTrader>
 #include <KDialogJobUiDelegate>
 #include <KIO/ApplicationLauncherJob>
@@ -40,6 +42,32 @@ QAction* addBindingEntry(QMenu* menu,
   QObject::connect(action, &QAction::triggered, action,
                    [context, binding]() { context.runBinding(binding); });
   return action;
+}
+
+// Lists "Default" and the profiles, with the terminal's own checked.
+void populateProfiles(QMenu* menu, const ContextMenuContext& context) {
+  menu->clear();
+  const QString current =
+      context.currentProfile ? context.currentProfile() : QString();
+  const auto add = [&](const QString& text, const QString& profile) {
+    QAction* action = menu->addAction(text);
+    action->setCheckable(true);
+    action->setChecked(profile == current);
+    QObject::connect(action, &QAction::triggered, menu,
+                     [context, profile]() {
+                       if (context.switchProfile) {
+                         context.switchProfile(profile);
+                       }
+                     });
+  };
+  add(i18n("Default"), QString());
+  const QStringList names = profileNames();
+  if (!names.isEmpty()) {
+    menu->addSeparator();
+  }
+  for (const QString& name : names) {
+    add(name, name);
+  }
 }
 
 void launch(const KService::Ptr& service, const QUrl& url, QWidget* parent) {
@@ -138,6 +166,30 @@ std::function<void()> addContextMenuEntries(QMenu* menu,
       QStringLiteral("toggle_readonly"), context);
   readOnly->setCheckable(true);
   readOnly->setObjectName(QStringLiteral("qhostty-kde-read-only"));
+
+  auto* profiles = new QMenu(i18n("Switch Profile"), menu);
+  profiles->setObjectName(QStringLiteral("qhostty-kde-profile-menu"));
+  profiles->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+  QObject::connect(profiles, &QMenu::aboutToShow, profiles,
+                   [profiles, context]() {
+                     populateProfiles(profiles, context);
+                   });
+  scratch.addMenu(profiles);
+  QAction* editProfile = scratch.addAction(
+      QIcon::fromTheme(QStringLiteral("document-edit")),
+      i18n("Edit Current Profile…"));
+  editProfile->setObjectName(QStringLiteral("qhostty-kde-edit-profile"));
+  QObject::connect(editProfile, &QAction::triggered, menu,
+                   [context, parent]() {
+                     const QString name = context.currentProfile
+                                              ? context.currentProfile()
+                                              : QString();
+                     if (!name.isEmpty()) {
+                       showProfileEditor(
+                           parent, name,
+                           {context.config, {}, context.runBinding, {}});
+                     }
+                   });
   scratch.addSeparator();
 
   // Insert after Paste, before whatever follows it.
@@ -166,6 +218,8 @@ std::function<void()> addContextMenuEntries(QMenu* menu,
     fileManager->setEnabled(hasFolder);
     openWithAction->setEnabled(hasFolder);
     readOnly->setChecked(context.readOnly());
+    editProfile->setEnabled(context.currentProfile &&
+                            !context.currentProfile().isEmpty());
   };
 }
 

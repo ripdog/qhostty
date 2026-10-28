@@ -124,7 +124,7 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Configure Keyboard Shortcuts… | **done as a page of the settings dialog** | Ghostty keybinds are text lines, so the page edits them rather than using `KShortcutsDialog`, which edits `QAction`s. See "Shortcuts". |
 | Configure Notifications… | **done** (`qt/kde/Notifications.cpp`, `qt/kde/qhostty.notifyrc`) | `KNotification` events declared in `qhostty.notifyrc`: Bell (a sound, no popup), Command finished and Message from a program (popups). The main menu's entry opens `KNotifyConfigWidget`, and the same events appear on Plasma's notification settings page. See "Notifications" below. |
 | Configure Qhostty… | **done** (`qt/kde/SettingsDialog.cpp`) | The graphical settings dialog described next, opened from the main menu with `KStandardAction::preferences`. |
-| Manage / Edit / Switch Profile | no concept in Ghostty | See "Profiles". |
+| Manage / Edit / Switch Profile | **done** | Profiles are config files layered over the settings. See "Profiles". |
 
 ## Prevent Closing
 
@@ -156,8 +156,9 @@ widget kind, so adding an option is one entry.
 | Drop-down | edge, width and height (each a percentage, pixels, or fill the screen; the labels follow the edge), screen, animation, hide on focus loss, keyboard focus |
 
 | Shortcuts | a key editor (`KKeySequenceWidget`) for the common actions, with a Global checkbox on each |
+| Profiles | list of profiles with New, Edit, Rename and Delete (see "Profiles") |
 
-Still to come, with the steps that need them: **Profiles** (step 7). A free-form keybind editor for actions not in the
+A free-form keybind editor for actions not in the
 Shortcuts table is not planned.
 
 ### Shortcuts
@@ -289,23 +290,39 @@ storage of its own, since Ghostty has no key for it.
 
 ## Profiles
 
-Ghostty has no profile concept, and Yakuake's profiles come from Konsole. A
-workable mapping:
+**Done** (`qt/kde/Profiles.cpp`, `ProfileDialog.cpp`). Ghostty has no profile
+concept, and Yakuake's profiles come from Konsole. The mapping:
 
 - A **profile** is a named set of Ghostty config lines stored in
-  `~/.config/qhostty/profiles/<name>.conf`.
-- A new tab or split starts from the base config plus the chosen profile.
-  `ghostty_surface_update_config` lets a surface take a config other than
-  the app's.
-- **Switch Profile** on a running terminal re-applies a different profile
-  to that surface. Anything a profile sets that only matters at start
-  (command, working directory) would not change for a live shell, and the
-  menu should not imply it does.
-- **Edit Current Profile…** opens the settings dialog on that profile.
+  `profiles/<name>.conf`, next to the managed `settings.conf`
+  (`~/.config/qhostty/profiles/`). Like the settings file, it is only ever
+  written by the dialogs, one `key = value` line per option, and lines the
+  user added by hand are kept.
+- The config is layered: KDE defaults, the user's Ghostty config, the
+  managed settings and shortcuts, **the profile**, then the command line.
+  A profile therefore overrides the settings dialog, and the command line
+  still overrides everything.
+- The profile name is stored on the terminal (`qhosttyProfile` property).
+  It is applied when the surface is created, again after every config
+  reload (Ghostty pushes the app config to every surface on reload), and is
+  inherited by splits.
+- **Switch Profile** on the context menu applies a different profile to a
+  live surface with `ghostty_surface_update_config`, which re-applies fonts,
+  colours and opacity. "Default" removes the profile. **Edit Current
+  Profile…** opens the profile editor and is disabled on the default.
+- **Command and working directory** only matter when a shell starts, so
+  they apply to **new tabs** made from the `+` button's drop-down menu
+  (which also lists "Manage Profiles…"), not to a running shell. The
+  profile editor offers command, working directory, font family and size,
+  theme, background opacity and cursor style, each shown with the value it
+  inherits.
+- **Manage Profiles…** (main menu, and the `+` menu) opens the Profiles
+  page of the settings dialog: New, Edit, Rename, Delete. These save at
+  once, unlike the other pages, because each acts on a file.
 
-This is the biggest design decision in the document and has not been
-prototyped. Whether the per-surface config path covers colours, fonts and
-opacity needs checking before committing to it.
+Known limits: deleting a profile leaves terminals using it on the defaults
+after the next reload; the profile editor does not cover every Ghostty
+option, only the ones above (extra keys can be added to the file by hand).
 
 ## One- and two-click design
 
@@ -369,7 +386,7 @@ In order, each step usable on its own:
    Appearance, Terminal, Window and Drop-down pages. The shared diff is one
    hook call in `GhosttyApp.cpp`.
 6. **Notifications** through `KNotification` and an `.notifyrc`. *Done.*
-7. **Profiles.**
+7. **Profiles.** *Done.*
 8. **Activity and silence monitoring.**
 
 Steps 1 to 4 need no change to the Ghostty core.
@@ -385,8 +402,6 @@ Steps 1 to 4 need no change to the Ghostty core.
   Using the render action is imprecise, since the cursor blink and other
   redraws also produce frames. This needs a core hook, or the feature is
   dropped.
-- **Profiles and per-surface config.** Does `ghostty_surface_update_config`
-  re-apply every setting a profile would plausibly change?
 - **Keybind editor.** A table editor for Ghostty `keybind` lines, with
   conflict detection, is real work and is not required for the first
   settings dialog.

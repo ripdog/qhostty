@@ -238,6 +238,27 @@ QList<SettingsPage> settingsPages() {
   return pages;
 }
 
+QList<Setting> profileSettings() {
+  const QStringList keys = {
+      QStringLiteral("command"),          QStringLiteral("working-directory"),
+      QStringLiteral("font-family"),      QStringLiteral("font-size"),
+      QStringLiteral("theme"),            QStringLiteral("background-opacity"),
+      QStringLiteral("cursor-style"),
+  };
+  QList<Setting> settings;
+  const QList<SettingsPage> pages = settingsPages();
+  for (const QString& key : keys) {
+    for (const SettingsPage& page : pages) {
+      for (const Setting& setting : page.settings) {
+        if (setting.key == key) {
+          settings.append(setting);
+        }
+      }
+    }
+  }
+  return settings;
+}
+
 std::optional<QString> readSetting(ghostty_config_t config,
                                    const Setting& setting) {
   if (config == nullptr || setting.read == Setting::Read::None) {

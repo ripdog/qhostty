@@ -1,6 +1,8 @@
 #include "SettingsDialog.h"
 
 #include "ManagedSettings.h"
+#include "Profiles.h"
+#include "SettingFields.h"
 #include "SettingsSchema.h"
 #include "ShortcutSettings.h"
 
@@ -11,6 +13,7 @@
 #include <KMessageWidget>
 #include <KPageDialog>
 #include <KPageWidgetModel>
+#include <KStandardGuiItem>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -21,6 +24,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QIcon>
+#include <QInputDialog>
+#include <QListWidget>
 #include <QLineEdit>
 #include <QPointer>
 #include <QSignalBlocker>
@@ -34,136 +39,6 @@
 namespace qhosttykde {
 
 namespace {
-
-// The drop-down terminal's size: two dimensions, each a percentage of the
-// screen, pixels, or left to Ghostty. Which is the width and which the height
-// depends on the edge the terminal comes from.
-class SizeEdit : public QWidget {
- public:
-  explicit SizeEdit(const QString& name) {
-    auto* grid = new QGridLayout(this);
-    grid->setContentsMargins(0, 0, 0, 0);
-    const char* axes[] = {"primary", "secondary"};
-    for (int index = 0; index < 2; ++index) {
-      m_label[index] = new QLabel;
-      m_unit[index] = new QComboBox;
-      m_unit[index]->setObjectName(name + QLatin1Char('-') +
-                                   QLatin1String(axes[index]) +
-                                   QStringLiteral("-unit"));
-      m_unit[index]->addItem(i18n("Fill the screen"), QString());
-      m_unit[index]->addItem(i18n("Percent of screen"), QStringLiteral("%"));
-      m_unit[index]->addItem(i18n("Pixels"), QStringLiteral("px"));
-      m_amount[index] = new QDoubleSpinBox;
-      m_amount[index]->setObjectName(name + QLatin1Char('-') +
-                                     QLatin1String(axes[index]) +
-                                     QStringLiteral("-amount"));
-      grid->addWidget(m_label[index], index, 0);
-      grid->addWidget(m_unit[index], index, 1);
-      grid->addWidget(m_amount[index], index, 2);
-      grid->setColumnStretch(1, 1);
-      showUnit(index);
-      connect(m_unit[index], &QComboBox::currentIndexChanged, this,
-              [this, index]() {
-                showUnit(index);
-                notify();
-              });
-      connect(m_amount[index], &QDoubleSpinBox::valueChanged, this,
-              [this]() { notify(); });
-    }
-    setPosition(QStringLiteral("top"));
-  }
-
-  void onChanged(std::function<void()> callback) {
-    m_changed = std::move(callback);
-  }
-
-  // Which dimension the first value sets depends on the edge: the height on
-  // the top and bottom, the width on the left and right. A centred terminal
-  // follows the screen's shape, and the width is first on a landscape one.
-  void setPosition(const QString& position) {
-    const bool widthFirst = position != QStringLiteral("top") &&
-                            position != QStringLiteral("bottom");
-    m_centered = position == QStringLiteral("center");
-    m_label[0]->setText(widthFirst ? i18n("Width:") : i18n("Height:"));
-    m_label[1]->setText(widthFirst ? i18n("Height:") : i18n("Width:"));
-    // Edges default to filling the screen; a centred terminal does not.
-    for (QComboBox* unit : m_unit) {
-      unit->setItemText(0, m_centered ? i18n("Default size")
-                                      : i18n("Fill the screen"));
-    }
-    m_label[0]->setToolTip(m_centered ? i18n("On a portrait screen, the "
-                                             "first value is the height.")
-                                      : QString());
-  }
-
-  [[nodiscard]] QString value() const {
-    const QString primary = axis(0);
-    const QString secondary = axis(1);
-    if (primary.isEmpty() && secondary.isEmpty()) {
-      return {};
-    }
-    // The second value has to follow a first, so a first left to Ghostty
-    // is written as the size it already uses.
-    return (primary.isEmpty() ? QString::fromLatin1(m_centered ? "800px"
-                                                                : "400px")
-                              : primary) +
-           (secondary.isEmpty() ? QString() : QLatin1Char(',') + secondary);
-  }
-
-  void setValue(const QString& value) {
-    const QStringList parts = value.split(QLatin1Char(','));
-    for (int index = 0; index < 2; ++index) {
-      const QSignalBlocker unit(m_unit[index]);
-      const QSignalBlocker amount(m_amount[index]);
-      const QString part = index < parts.size() ? parts[index].trimmed()
-                                                : QString();
-      const bool percent = part.endsWith(QLatin1Char('%'));
-      const bool pixels = part.endsWith(QStringLiteral("px"));
-      m_unit[index]->setCurrentIndex(percent ? 1 : pixels ? 2 : 0);
-      showUnit(index);
-      if (percent || pixels) {
-        m_amount[index]->setValue(
-            part.left(part.size() - (percent ? 1 : 2)).toDouble());
-      }
-    }
-  }
-
- private:
-  QString axis(int index) const {
-    const QString unit = m_unit[index]->currentData().toString();
-    return unit.isEmpty()
-               ? QString()
-               : QString::number(m_amount[index]->value(), 'g', 6) + unit;
-  }
-
-  void showUnit(int index) {
-    const QString unit = m_unit[index]->currentData().toString();
-    m_amount[index]->setVisible(!unit.isEmpty());
-    if (unit == QStringLiteral("%")) {
-      m_amount[index]->setRange(1, 100);
-      m_amount[index]->setDecimals(0);
-      m_amount[index]->setSingleStep(5);
-      m_amount[index]->setSuffix(QStringLiteral("%"));
-    } else if (unit == QStringLiteral("px")) {
-      m_amount[index]->setRange(100, 20000);
-      m_amount[index]->setDecimals(0);
-      m_amount[index]->setSingleStep(50);
-      m_amount[index]->setSuffix(i18n(" px"));
-    }
-  }
-
-  void notify() {
-    if (m_changed) {
-      m_changed();
-    }
-  }
-
-  bool m_centered = false;
-  QLabel* m_label[2] = {};
-  QComboBox* m_unit[2] = {};
-  QDoubleSpinBox* m_amount[2] = {};
-  std::function<void()> m_changed;
-};
 
 class SettingsDialog : public KPageDialog {
  public:
@@ -209,6 +84,7 @@ class SettingsDialog : public KPageDialog {
       }
     }
     addShortcutsPage(config);
+    addProfilesPage();
 
     connect(buttonBox(), &QDialogButtonBox::clicked, this,
             [this](QAbstractButton* button) {
@@ -248,7 +124,7 @@ class SettingsDialog : public KPageDialog {
           changed = true;
         }
       } else {
-        const QString value = valueOf(field);
+        const QString value = settingValue(field.widget);
         if (value == field.initial) {
           continue;
         }
@@ -292,7 +168,7 @@ class SettingsDialog : public KPageDialog {
     }
 
     for (Field& field : m_fields) {
-      field.initial = valueOf(field);
+      field.initial = settingValue(field.widget);
       field.reset = false;
     }
     for (ShortcutRow& row : m_shortcuts) {
@@ -336,6 +212,161 @@ class SettingsDialog : public KPageDialog {
     row.global->setEnabled(!shortcut.sequence.isEmpty());
   }
 
+  // Profiles are saved as soon as they are changed: they are files of their
+  // own, not part of what Apply writes.
+  void addProfilesPage() {
+    auto* widget = new QWidget(this);
+    auto* column = new QVBoxLayout(widget);
+    column->setContentsMargins(0, 0, 0, 0);
+
+    auto* notice = new KMessageWidget(
+        i18n("A profile is a set of options for a terminal: its command, "
+             "directory, font and colours. Open a tab with one from the arrow "
+             "beside the new tab button, or switch a running terminal from "
+             "its context menu. Changes to the list are saved immediately."),
+        widget);
+    notice->setMessageType(KMessageWidget::Information);
+    notice->setCloseButtonVisible(false);
+    notice->setWordWrap(true);
+    column->addWidget(notice);
+
+    auto* row = new QHBoxLayout;
+    column->addLayout(row, 1);
+    m_profileList = new QListWidget;
+    m_profileList->setObjectName(QStringLiteral("qhostty-kde-profile-list"));
+    row->addWidget(m_profileList, 1);
+
+    auto* buttons = new QVBoxLayout;
+    row->addLayout(buttons);
+    const auto addButton = [&](const char* name, const QString& text,
+                               const QString& icon) {
+      auto* button = new QPushButton(QIcon::fromTheme(icon), text);
+      button->setObjectName(QLatin1String(name));
+      buttons->addWidget(button);
+      return button;
+    };
+    auto* create = addButton("qhostty-kde-profile-new", i18n("New…"),
+                             QStringLiteral("list-add"));
+    m_profileEdit = addButton("qhostty-kde-profile-edit", i18n("Edit…"),
+                              QStringLiteral("document-edit"));
+    m_profileRename = addButton("qhostty-kde-profile-rename", i18n("Rename…"),
+                                QStringLiteral("edit-rename"));
+    m_profileDelete = addButton("qhostty-kde-profile-delete", i18n("Delete"),
+                                QStringLiteral("edit-delete"));
+    buttons->addStretch();
+
+    connect(create, &QPushButton::clicked, this, [this]() {
+      const QString name = askProfileName(i18n("New Profile"), QString());
+      QString error;
+      if (name.isEmpty()) {
+        return;
+      }
+      if (!createProfile(name, &error)) {
+        KMessageBox::error(this, i18n("The profile could not be created: %1",
+                                      error));
+        return;
+      }
+      refreshProfiles(name);
+      showProfileEditor(this, name, m_context);
+    });
+    connect(m_profileEdit, &QPushButton::clicked, this, [this]() {
+      showProfileEditor(this, selectedProfile(), m_context);
+    });
+    connect(m_profileList, &QListWidget::itemDoubleClicked, this,
+            [this]() { showProfileEditor(this, selectedProfile(), m_context); });
+    connect(m_profileRename, &QPushButton::clicked, this, [this]() {
+      const QString from = selectedProfile();
+      const QString to = askProfileName(i18n("Rename Profile"), from);
+      QString error;
+      if (to.isEmpty() || to == from) {
+        return;
+      }
+      if (!renameProfile(from, to, &error)) {
+        KMessageBox::error(this, i18n("The profile could not be renamed: %1",
+                                      error));
+        return;
+      }
+      refreshProfiles(to);
+    });
+    connect(m_profileDelete, &QPushButton::clicked, this, [this]() {
+      const QString name = selectedProfile();
+      if (KMessageBox::warningContinueCancel(
+              this, i18n("Delete the profile “%1”? Terminals using it keep "
+                         "running with the default settings after the next "
+                         "reload.", name),
+              i18n("Delete Profile"), KStandardGuiItem::del()) !=
+          KMessageBox::Continue) {
+        return;
+      }
+      QString error;
+      if (!removeProfile(name, &error)) {
+        KMessageBox::error(this, i18n("The profile could not be deleted: %1",
+                                      error));
+        return;
+      }
+      refreshProfiles();
+    });
+    connect(m_profileList, &QListWidget::currentRowChanged, this,
+            [this]() { updateProfileButtons(); });
+
+    m_profilesItem = new KPageWidgetItem(widget, i18n("Profiles"));
+    m_profilesItem->setHeader(i18n("Profiles"));
+    m_profilesItem->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+    addPage(m_profilesItem);
+    refreshProfiles();
+  }
+
+  QString askProfileName(const QString& title, const QString& current) {
+    for (;;) {
+      bool ok = false;
+      const QString name = QInputDialog::getText(
+          this, title, i18n("Profile name:"), QLineEdit::Normal, current, &ok)
+                               .trimmed();
+      if (!ok) {
+        return {};
+      }
+      if (validProfileName(name)) {
+        return name;
+      }
+      KMessageBox::error(this, i18n("A profile name cannot be empty, hold a "
+                                    "slash or start with a dot."));
+    }
+  }
+
+  QString selectedProfile() const {
+    const QListWidgetItem* item = m_profileList->currentItem();
+    return item != nullptr ? item->text() : QString();
+  }
+
+  void refreshProfiles(const QString& select = {}) {
+    m_profileList->clear();
+    for (const QString& name : profileNames()) {
+      m_profileList->addItem(name);
+      if (name == select) {
+        m_profileList->setCurrentRow(m_profileList->count() - 1);
+      }
+    }
+    if (m_profileList->currentRow() < 0 && m_profileList->count() > 0) {
+      m_profileList->setCurrentRow(0);
+    }
+    updateProfileButtons();
+  }
+
+  void updateProfileButtons() {
+    const bool selected = m_profileList->currentItem() != nullptr;
+    m_profileEdit->setEnabled(selected);
+    m_profileRename->setEnabled(selected);
+    m_profileDelete->setEnabled(selected);
+  }
+
+public:
+  void showPage(const QString& page) {
+    if (page == profilesPage && m_profilesItem != nullptr) {
+      setCurrentPage(m_profilesItem);
+    }
+  }
+
+private:
   void addShortcutsPage(ghostty_config_t config) {
     auto* widget = new QWidget(this);
     auto* column = new QVBoxLayout(widget);
@@ -498,13 +529,13 @@ class SettingsDialog : public KPageDialog {
     for (const Setting& setting : page.settings) {
       Field field;
       field.setting = setting;
-      field.widget = makeWidget(setting);
+      field.widget = createSettingWidget(setting);
       field.widget->setObjectName(QStringLiteral("qhostty-kde-setting-") +
                                   setting.key);
       form->addRow(setting.kind == Setting::Kind::Bool ? QString()
                                                        : setting.label,
                    setting.kind == Setting::Kind::Font
-                       ? withFontButton(static_cast<QLineEdit*>(field.widget))
+                       ? withFontButton(static_cast<QLineEdit*>(field.widget), this)
                        : field.widget);
       field.widget->setToolTip(setting.tooltip);
 
@@ -515,11 +546,11 @@ class SettingsDialog : public KPageDialog {
       QString current = m_settings.contains(setting.key)
                             ? m_settings.value(setting.key)
                             : readSetting(config, setting).value_or(QString());
-      setValue(field, current);
-      field.initial = valueOf(field);
+      setSettingValue(field.widget, current);
+      field.initial = settingValue(field.widget);
 
       const qsizetype index = m_fields.size();
-      connectChanged(field.widget, [this, index]() {
+      onSettingChanged(field.widget, [this, index]() {
         m_fields[index].reset = false;
         updateButtons();
       });
@@ -532,145 +563,9 @@ class SettingsDialog : public KPageDialog {
     addPage(item);
   }
 
-  // The text field with a button that lists the installed monospaced fonts.
-  QWidget* withFontButton(QLineEdit* edit) {
-    auto* row = new QWidget;
-    auto* layout = new QHBoxLayout(row);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(edit, 1);
-    auto* choose = new QPushButton(QIcon::fromTheme(QStringLiteral("font")),
-                                   i18n("Choose…"));
-    choose->setObjectName(QStringLiteral("qhostty-kde-choose-font"));
-    layout->addWidget(choose);
-    connect(choose, &QPushButton::clicked, this, [this, edit]() {
-      if (const QString family = chooseFontFamily(edit->text());
-          !family.isEmpty()) {
-        edit->setText(family);
-        emit edit->textEdited(family);
-      }
-    });
-    return row;
-  }
-
-  // Terminals want fixed-width fonts, so those are all the list shows.
-  QString chooseFontFamily(const QString& current) {
-    QDialog picker(this);
-    picker.setWindowTitle(i18n("Select Font"));
-    auto* layout = new QVBoxLayout(&picker);
-    auto* chooser = new KFontChooser(KFontChooser::FixedFontsOnly, &picker);
-    // Only the family is saved; the size has its own setting.
-    chooser->enableColumn(KFontChooser::StyleList | KFontChooser::SizeList,
-                          false);
-    if (!current.isEmpty()) {
-      chooser->setFont(QFont(current), true);
-    }
-    layout->addWidget(chooser);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok |
-                                         QDialogButtonBox::Cancel);
-    connect(buttons, &QDialogButtonBox::accepted, &picker, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &picker, &QDialog::reject);
-    layout->addWidget(buttons);
-    return picker.exec() == QDialog::Accepted ? chooser->font().family()
-                                              : QString();
-  }
-
-  static QWidget* makeWidget(const Setting& setting) {
-    switch (setting.kind) {
-      case Setting::Kind::Bool:
-        return new QCheckBox(setting.label);
-      case Setting::Kind::Choice: {
-        auto* box = new QComboBox;
-        for (const Setting::Choice& choice : setting.choices) {
-          box->addItem(choice.label, choice.value);
-        }
-        return box;
-      }
-      case Setting::Kind::Real: {
-        auto* spin = new QDoubleSpinBox;
-        spin->setRange(setting.minimum, setting.maximum);
-        spin->setSingleStep(setting.step);
-        spin->setDecimals(setting.decimals);
-        spin->setSuffix(setting.suffix);
-        return spin;
-      }
-      case Setting::Kind::Size:
-        return new SizeEdit(QStringLiteral("qhostty-kde-setting-") +
-                            setting.key);
-      case Setting::Kind::Font:
-      case Setting::Kind::Text: {
-        auto* edit = new QLineEdit;
-        edit->setPlaceholderText(setting.placeholder);
-        edit->setClearButtonEnabled(true);
-        return edit;
-      }
-    }
-    return nullptr;
-  }
-
-  template <typename Callback>
-  static void connectChanged(QWidget* widget, Callback callback) {
-    if (auto* check = qobject_cast<QCheckBox*>(widget)) {
-      QObject::connect(check, &QCheckBox::toggled, widget, callback);
-    } else if (auto* box = qobject_cast<QComboBox*>(widget)) {
-      QObject::connect(box, &QComboBox::currentIndexChanged, widget, callback);
-    } else if (auto* spin = qobject_cast<QDoubleSpinBox*>(widget)) {
-      QObject::connect(spin, &QDoubleSpinBox::valueChanged, widget, callback);
-    } else if (auto* edit = qobject_cast<QLineEdit*>(widget)) {
-      QObject::connect(edit, &QLineEdit::textEdited, widget, callback);
-    } else if (auto* size = dynamic_cast<SizeEdit*>(widget)) {
-      size->onChanged(callback);
-    }
-  }
-
-  static QString valueOf(const Field& field) {
-    if (auto* check = qobject_cast<QCheckBox*>(field.widget)) {
-      return check->isChecked() ? QStringLiteral("true")
-                                : QStringLiteral("false");
-    }
-    if (auto* box = qobject_cast<QComboBox*>(field.widget)) {
-      return box->currentData().toString();
-    }
-    if (auto* spin = qobject_cast<QDoubleSpinBox*>(field.widget)) {
-      return QString::number(spin->value(), 'g', 6);
-    }
-    if (auto* edit = qobject_cast<QLineEdit*>(field.widget)) {
-      return edit->text().trimmed();
-    }
-    if (auto* size = dynamic_cast<SizeEdit*>(field.widget)) {
-      return size->value();
-    }
-    return {};
-  }
-
-  static void setValue(const Field& field, const QString& value) {
-    const QSignalBlocker blocker(field.widget);
-    if (auto* check = qobject_cast<QCheckBox*>(field.widget)) {
-      check->setChecked(value == QStringLiteral("true"));
-    } else if (auto* box = qobject_cast<QComboBox*>(field.widget)) {
-      int index = box->findData(value);
-      if (index < 0 && !value.isEmpty()) {
-        // A value the dialog has no entry for, such as one from a newer
-        // Ghostty. Showing it keeps it from being replaced by accident.
-        box->addItem(value, value);
-        index = box->count() - 1;
-      }
-      box->setCurrentIndex(index);
-    } else if (auto* spin = qobject_cast<QDoubleSpinBox*>(field.widget)) {
-      bool ok = false;
-      const double number = value.toDouble(&ok);
-      if (ok) {
-        spin->setValue(number);
-      }
-    } else if (auto* edit = qobject_cast<QLineEdit*>(field.widget)) {
-      edit->setText(value);
-    } else if (auto* size = dynamic_cast<SizeEdit*>(field.widget)) {
-      size->setValue(value);
-    }
-  }
-
   void restoreDefaults() {
     for (Field& field : m_fields) {
-      setValue(field, field.fallback);
+      setSettingValue(field.widget, field.fallback);
       field.reset = true;
     }
     // Without overrides, shortcuts are whatever the configuration gives.
@@ -684,7 +579,7 @@ class SettingsDialog : public KPageDialog {
     bool modified = false;
     for (const Field& field : m_fields) {
       if (field.reset ? m_settings.contains(field.setting.key)
-                      : valueOf(field) != field.initial) {
+                      : settingValue(field.widget) != field.initial) {
         modified = true;
         break;
       }
@@ -701,13 +596,21 @@ class SettingsDialog : public KPageDialog {
   ManagedSettings m_settings;
   QList<Field> m_fields;
   QList<ShortcutRow> m_shortcuts;
+  KPageWidgetItem* m_profilesItem = nullptr;
+  QListWidget* m_profileList = nullptr;
+  QPushButton* m_profileEdit = nullptr;
+  QPushButton* m_profileRename = nullptr;
+  QPushButton* m_profileDelete = nullptr;
 };
 
 }  // namespace
 
-void showSettingsDialog(QWidget* parent, const TabStripContext& context) {
+void showSettingsDialog(QWidget* parent,
+                        const TabStripContext& context,
+                        const QString& page) {
   static QPointer<SettingsDialog> dialog;
   if (dialog) {
+    dialog->showPage(page);
     dialog->show();
     dialog->raise();
     dialog->activateWindow();
@@ -716,6 +619,7 @@ void showSettingsDialog(QWidget* parent, const TabStripContext& context) {
   dialog = new SettingsDialog(context, parent != nullptr ? parent->window()
                                                          : nullptr);
   dialog->setModal(false);
+  dialog->showPage(page);
   dialog->show();
 }
 

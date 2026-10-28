@@ -27,6 +27,9 @@ class GhosttyApp final : public QObject {
   bool initialize();
   bool reloadConfig(bool soft = false);
   bool reloadConfig(TerminalWidget* widget, bool soft = false);
+  // Gives one terminal the config with a profile's settings on top; "" removes
+  // the profile.
+  bool applyProfile(TerminalWidget* widget, const QString& profile);
 
   [[nodiscard]] ghostty_app_t handle() const { return m_app; }
   [[nodiscard]] ghostty_config_t config() const { return m_config; }

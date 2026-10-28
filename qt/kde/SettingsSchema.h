@@ -47,6 +47,10 @@ struct SettingsPage {
 
 [[nodiscard]] QList<SettingsPage> settingsPages();
 
+// The options a profile can set: the ones that describe one terminal, not the
+// window around it.
+[[nodiscard]] QList<Setting> profileSettings();
+
 // The option's value in a configuration, in the `key = value` spelling.
 [[nodiscard]] std::optional<QString> readSetting(ghostty_config_t config,
                                                  const Setting& setting);

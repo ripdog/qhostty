@@ -33,6 +33,8 @@ class MainWindow final : public QMainWindow {
   ~MainWindow() override;
 
   int addTab(const ghostty_surface_config_s* baseConfig = nullptr);
+  // A new tab with a profile's command, directory and settings.
+  void addProfileTab(const QString& profile);
   int adoptTab(TerminalTab* tab, const QString& title);
   [[nodiscard]] std::optional<bool> handleAction(
       TerminalWidget* source,
