@@ -79,6 +79,7 @@ class WindowActionsTest final : public QObject {
  private slots:
   void routesTabAndSplitActions();
   void routesTerminalStateActions();
+  void newSplitsShareTheSpaceEqually();
   void calculatesQuickTerminalGeometry();
   void enumeratesGlobalBindings();
   void mapsMouseCoordinates();
@@ -207,6 +208,43 @@ void WindowActionsTest::calculatesQuickTerminalGeometry() {
   settings.position = QuickTerminalSettings::Position::Center;
   QCOMPARE(settings.geometry(QRect(0, 0, 1080, 1920)),
            QRect(340, 560, 400, 800));
+}
+
+void WindowActionsTest::newSplitsShareTheSpaceEqually() {
+  GhosttyApp ghostty;
+  QVERIFY(ghostty.initialize());
+  MainWindow window(&ghostty);
+  window.show();
+  QVERIFY(QTest::qWaitForWindowExposed(&window));
+  TerminalTab* tab = window.currentTab();
+  TerminalWidget* first = tab->activeTerminal();
+
+  TerminalWidget* second =
+      tab->newSplit(first, GHOSTTY_SPLIT_DIRECTION_RIGHT);
+  QTest::qWait(100);
+  const int total = first->width() + second->width();
+  QVERIFY2(qAbs(first->width() - second->width()) <= 4,
+           qPrintable(QStringLiteral("%1 vs %2")
+                          .arg(first->width())
+                          .arg(second->width())));
+  QVERIFY(total > 300);
+
+  // A split in the other direction halves only the terminal it came from.
+  TerminalWidget* third = tab->newSplit(second, GHOSTTY_SPLIT_DIRECTION_DOWN);
+  QTest::qWait(100);
+  QVERIFY2(qAbs(second->height() - third->height()) <= 4,
+           qPrintable(QStringLiteral("%1 vs %2")
+                          .arg(second->height())
+                          .arg(third->height())));
+
+  // A further split along the same axis shares that splitter's space too.
+  TerminalWidget* fourth = tab->newSplit(second, GHOSTTY_SPLIT_DIRECTION_DOWN);
+  QTest::qWait(100);
+  QVERIFY2(fourth->height() > 20, qPrintable(QString::number(fourth->height())));
+  QVERIFY2(qAbs(second->height() - fourth->height()) <= 4,
+           qPrintable(QStringLiteral("%1 vs %2")
+                          .arg(second->height())
+                          .arg(fourth->height())));
 }
 
 void WindowActionsTest::routesTerminalStateActions() {

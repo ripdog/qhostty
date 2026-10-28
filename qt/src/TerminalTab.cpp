@@ -71,13 +71,21 @@ TerminalWidget* TerminalTab::newSplit(
                       direction == GHOSTTY_SPLIT_DIRECTION_UP;
   const Qt::Orientation orientation =
       horizontal ? Qt::Horizontal : Qt::Vertical;
+  // The source and the new terminal share the space the source has now.
+  const int sourceExtent = horizontal ? source->width() : source->height();
+  const int half = qMax(1, sourceExtent / 2);
 
   if (auto* parentSplitter = qobject_cast<QSplitter*>(source->parentWidget());
       parentSplitter != nullptr &&
       parentSplitter->orientation() == orientation) {
     const int sourceIndex = parentSplitter->indexOf(source);
+    QList<int> sizes = parentSplitter->sizes();
     parentSplitter->insertWidget(before ? sourceIndex : sourceIndex + 1,
                                  terminal);
+    // Splitting a terminal must not squeeze the others.
+    sizes[sourceIndex] = qMax(1, sourceExtent - half);
+    sizes.insert(before ? sourceIndex : sourceIndex + 1, half);
+    parentSplitter->setSizes(sizes);
   } else {
     auto* splitter = new QSplitter(orientation);
     splitter->setChildrenCollapsible(false);
@@ -98,7 +106,7 @@ TerminalWidget* TerminalTab::newSplit(
       splitter->addWidget(source);
       splitter->addWidget(terminal);
     }
-    splitter->setSizes({1, 1});
+    splitter->setSizes({half, half});
   }
 
   setActive(terminal);
