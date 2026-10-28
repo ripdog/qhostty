@@ -55,7 +55,15 @@ struct TrayContext {
   std::function<void()> newWindow;
 };
 
+// The kinds of desktop notification the frontend raises. Each has an entry in
+// qhostty.notifyrc, so Plasma's settings page can configure it.
+enum class NotificationEvent { Bell, CommandFinished, TerminalMessage };
+
 #ifdef QHOSTTY_KDE
+// Raises a notification through KNotification. Returns false when the
+// frontend should use its own fallback instead.
+bool notify(NotificationEvent event, const QString& title, const QString& body);
+
 // Puts an icon in the system tray: a click shows or hides the drop-down
 // terminal, and its menu opens windows and settings. This is what shows that
 // Qhostty is running while no window is open.
@@ -100,6 +108,9 @@ inline constexpr const char* preventClosingProperty =
     "qhostty-kde-prevent-closing";
 void allowClose(QWidget* tab);
 #else
+inline bool notify(NotificationEvent, const QString&, const QString&) {
+  return false;
+}
 inline void installTrayIcon(TrayContext) {}
 inline void loadKdeDefaults(ghostty_config_t) {}
 inline void loadManagedSettings(ghostty_config_t) {}

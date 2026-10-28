@@ -1,0 +1,20 @@
+[Global]
+IconName=io.github.angristan.qhostty
+DesktopEntry=io.github.angristan.qhostty
+Comment=Qhostty
+
+[Event/Bell]
+Name=Bell
+Comment=A terminal rang its bell
+Sound=bell-window-system
+Action=Sound
+
+[Event/CommandFinished]
+Name=Command finished
+Comment=A command that ran for a while has finished
+Action=Popup
+
+[Event/TerminalMessage]
+Name=Message from a program
+Comment=A program in a terminal asked for a desktop notification
+Action=Popup

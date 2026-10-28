@@ -591,7 +591,12 @@ bool GhosttyApp::handleAction(ghostty_target_s target,
   }
 }
 
-void GhosttyApp::sendNotification(const QString& title, const QString& body) {
+void GhosttyApp::sendNotification(const QString& title,
+                                  const QString& body,
+                                  qhosttykde::NotificationEvent event) {
+  if (qhosttykde::notify(event, title, body)) {
+    return;
+  }
   QDBusMessage message = QDBusMessage::createMethodCall(
       QStringLiteral("org.freedesktop.Notifications"),
       QStringLiteral("/org/freedesktop/Notifications"),

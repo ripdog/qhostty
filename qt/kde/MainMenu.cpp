@@ -6,6 +6,7 @@
 #include <KAboutData>
 #include <KHelpMenu>
 #include <KLocalizedString>
+#include <KNotifyConfigWidget>
 #include <KStandardAction>
 
 #include <QAction>
@@ -91,6 +92,14 @@ QMenu* createMainMenu(QWidget* parent, const TabStripContext& context) {
       menu);
   configure->setObjectName(QStringLiteral("qhostty-kde-configure"));
   menu->addAction(configure);
+  QAction* notifications = KStandardAction::configureNotifications(
+      parent,
+      [parent]() {
+        KNotifyConfigWidget::configure(parent, QStringLiteral("qhostty"));
+      },
+      menu);
+  notifications->setObjectName(QStringLiteral("qhostty-kde-notifications"));
+  menu->addAction(notifications);
   addEntry(menu, i18n("Open Configuration File"),
            QStringLiteral("document-edit"),
            QStringLiteral("open_config"), context);

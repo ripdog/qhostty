@@ -529,7 +529,7 @@ std::optional<bool> TerminalWidget::handleAction(
       setMouseVisible(action.action.mouse_visibility == GHOSTTY_MOUSE_VISIBLE);
       return true;
     case GHOSTTY_ACTION_RING_BELL:
-      QApplication::beep();
+      ringBell();
       QApplication::alert(window());
       emit bellRang();
       return true;
@@ -1448,7 +1448,7 @@ void TerminalWidget::commandFinished(
                      "notify-on-command-finish-action",
                      std::strlen("notify-on-command-finish-action"));
   if ((configuredActions & 1U) != 0) {
-    QApplication::beep();
+    ringBell();
     QApplication::alert(window());
     emit bellRang();
   }
@@ -1475,7 +1475,15 @@ void TerminalWidget::commandFinished(
                            : tr("Command took %1 and exited with code %2.")
                                  .arg(elapsed)
                                  .arg(command.exit_code);
-  m_app->sendNotification(title, body);
+  m_app->sendNotification(title, body,
+                          qhosttykde::NotificationEvent::CommandFinished);
+}
+
+void TerminalWidget::ringBell() {
+  if (!qhosttykde::notify(qhosttykde::NotificationEvent::Bell, tr("Bell"),
+                          tr("A terminal rang its bell."))) {
+    QApplication::beep();
+  }
 }
 
 void TerminalWidget::updateScrollbar(

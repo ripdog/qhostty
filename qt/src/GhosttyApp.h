@@ -1,5 +1,7 @@
 #pragma once
 
+#include "KdeHooks.h"
+
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -35,7 +37,10 @@ class GhosttyApp final : public QObject {
                        const QString& workingDirectory);
   void toggleQuickTerminal();
   bool performBindingAction(const QString& action);
-  void sendNotification(const QString& title, const QString& body);
+  void sendNotification(const QString& title,
+                        const QString& body,
+                        qhosttykde::NotificationEvent event =
+                            qhosttykde::NotificationEvent::TerminalMessage);
   void registerWindow(MainWindow* window);
   void unregisterWindow(MainWindow* window);
   void registerSurface(TerminalWidget* widget);

@@ -122,7 +122,7 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Quick Options: Keep open on focus loss | Ghostty has it (`quick-terminal-autohide`) | Checkable entry that edits the config (see below). |
 | Quick Options: Screen, Width, Height | Ghostty has config keys (`quick-terminal-screen`, `quick-terminal-size`) | Submenus of preset values writing to the config. |
 | Configure Keyboard Shortcuts… | **done as a page of the settings dialog** | Ghostty keybinds are text lines, so the page edits them rather than using `KShortcutsDialog`, which edits `QAction`s. See "Shortcuts". |
-| Configure Notifications… | desktop notifications go out as plain notifications | `KNotification` with an `.notifyrc` file, so the Plasma notification settings page can configure Qhostty events (bell, command finished, desktop notification). |
+| Configure Notifications… | **done** (`qt/kde/Notifications.cpp`, `qt/kde/qhostty.notifyrc`) | `KNotification` events declared in `qhostty.notifyrc`: Bell (a sound, no popup), Command finished and Message from a program (popups). The main menu's entry opens `KNotifyConfigWidget`, and the same events appear on Plasma's notification settings page. See "Notifications" below. |
 | Configure Qhostty… | **done** (`qt/kde/SettingsDialog.cpp`) | The graphical settings dialog described next, opened from the main menu with `KStandardAction::preferences`. |
 | Manage / Edit / Switch Profile | no concept in Ghostty | See "Profiles". |
 
@@ -157,8 +157,7 @@ widget kind, so adding an option is one entry.
 
 | Shortcuts | a key editor (`KKeySequenceWidget`) for the common actions, with a Global checkbox on each |
 
-Still to come, with the steps that need them: **Notifications** (step 6) and
-**Profiles** (step 7). A free-form keybind editor for actions not in the
+Still to come, with the steps that need them: **Profiles** (step 7). A free-form keybind editor for actions not in the
 Shortcuts table is not planned.
 
 ### Shortcuts
@@ -235,6 +234,22 @@ bottom edges the primary is the height; on the left and right it is the width.
 A centred drop-down on a landscape screen takes the width first (default 800px)
 and the height second (default 400px), as in Ghostty's macOS code, although the
 config documentation says otherwise. The dialog's labels follow the edge.
+
+## Notifications
+
+The frontend raised three kinds of notification: the bell, a finished command
+(`notify-on-command-finish`) and a program's own request (OSC 9 and 777).
+They now go through a `notify` hook (`KdeHooks.h`, no-op fallback returning
+`false`, after which the frontend sends its plain D-Bus notification or
+beeps as before). `GhosttyApp::sendNotification` takes the event kind, and
+`TerminalWidget::ringBell` replaces the two bare beeps.
+
+`KNotification` drops an event its `.notifyrc` does not declare, so
+`qhostty.notifyrc` has to be installed in a data directory
+(`knotifications6/`, which `cmake --install` does). `notify` checks for the
+file and returns `false` when it is missing, so a build run straight from the
+build tree still beeps and shows plain notifications. For the full behaviour
+from a build tree: `cmake --install build/qt --prefix ~/.local`.
 
 ## Staying resident
 
@@ -348,13 +363,12 @@ In order, each step usable on its own:
    for what exists today*: Help, Full Screen Mode, Command Palette, Open and
    Reload Configuration, Quit. The remaining entries arrive with the steps
    that implement them: the drop-down options, Configure Keyboard Shortcuts…
-   with step 5 (Configure Qhostty…, done) and Configure Notifications… with
-   step 6.
+   with step 5 (Configure Qhostty…, done) and Configure Notifications… (done, step 6).
    One more hook argument in `MainWindow.cpp`.
 5. **Settings dialog** with the managed config file. *Done* for the
    Appearance, Terminal, Window and Drop-down pages. The shared diff is one
    hook call in `GhosttyApp.cpp`.
-6. **Notifications** through `KNotification` and an `.notifyrc`.
+6. **Notifications** through `KNotification` and an `.notifyrc`. *Done.*
 7. **Profiles.**
 8. **Activity and silence monitoring.**
 
