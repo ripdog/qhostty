@@ -102,12 +102,12 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | --- | --- | --- |
 | Icons on menu entries | **done for the terminal context menu** (`qt/kde/ContextMenuDecoration.cpp`) | `KIconTheme::initTheme()` plus `QIcon::fromTheme` with freedesktop names (`edit-copy`, `edit-paste`, `edit-find`, `view-split-left-right`, `view-split-top-bottom`, `tab-new`, `tab-close`, `window-close`, `configure`, `configure-shortcuts`, `configure-notifications`, `help-about`, `application-exit`, `view-fullscreen`, `folder-open`). Colour comes from the Breeze icon theme and the active colour scheme. |
 | Shortcut shown beside each entry | **done for the terminal context menu** | Ask Ghostty for the trigger bound to each action (`ghostty_config_trigger`), convert it with `keySequenceFromTrigger`, and show it as tab-separated text so no real Qt shortcut competes with the terminal. Refreshed each time the menu opens, so it follows config reloads. |
-| `+` button on the tab strip | none | `QToolButton` in the tab bar corner. A long-press or arrow opens a profile menu once profiles exist. |
-| Tab: Split Left/Right, Top/Bottom | Ghostty has it (`new_split:*`) | Rename to match the reference, add icons. |
-| Tab: Rename Session | Ghostty has it (`prompt_tab_title`) | Reuse. |
-| Tab: Move Session Left/Right | Ghostty has it (`move_tab:-1`, `move_tab:1`) | Reuse. |
-| Tab: Close Active Terminal / Close Session | Ghostty has it (`close_surface`, `close_tab`) | Reuse. |
-| Tab: Prevent Closing | no | Qhostty-side flag per tab. Closing a protected tab asks for confirmation or is refused. |
+| `+` button on the tab strip | **done** (`qt/kde/TabStrip.cpp`) | A `QToolButton` left of the tab bar, with the bound key in its tooltip. It runs the window's own new-tab action, so the working directory is inherited as for the keybind. A long-press or arrow can open a profile menu once profiles exist. |
+| Tab: Split Left/Right, Top/Bottom | **done** | `new_split:right` and `new_split:down` on the tab's active terminal. |
+| Tab: Rename Session | **done** | `prompt_tab_title`. |
+| Tab: Move Session Left/Right | **done** | `QTabBar::moveTab`. Disabled at the ends, where Ghostty's `move_tab` would wrap around. |
+| Tab: Close Active Terminal / Close Session | **done** | `close_surface`, and the window's own tab close (which honours Prevent Closing). |
+| Tab: Prevent Closing | **done** | A flag on the tab, shown as a lock icon. See "Prevent Closing" below. |
 | Tab: Disable Keyboard Input | Ghostty has a read-only toggle (`toggle_readonly`) | Offer per terminal. A submenu is only needed if "this terminal" and "all terminals" are both wanted. |
 | Tab: Monitor for Activity / Silence | no | Needs a signal from the core that output happened. Not verified. See "Open questions". |
 | Terminal: Find… | **done** (`start_search`) | Entry with icon and shortcut. |
@@ -125,6 +125,21 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Configure Notifications… | desktop notifications go out as plain notifications | `KNotification` with an `.notifyrc` file, so the Plasma notification settings page can configure Qhostty events (bell, command finished, desktop notification). |
 | Configure Qhostty… | no | The graphical settings dialog described next. |
 | Manage / Edit / Switch Profile | no concept in Ghostty | See "Profiles". |
+
+## Prevent Closing
+
+Qhostty-side, as the core has no such concept. The flag is a property on the
+tab's page widget, with a lock icon on the tab.
+
+- **Blocked:** closing the tab with its close button, "Close Session", the
+  `close_tab` binding, and closing a terminal by hand (`close_surface`),
+  including the last one. A tooltip says why.
+- **Not blocked:** a shell that exits on its own, so a finished shell never
+  leaves a tab that cannot be closed. The frontend already tells these apart
+  (`requestClose(processAlive)`).
+- **Not blocked, and not verified against Konsole:** closing the whole
+  window. Konsole's behaviour here has not been checked.
+- "Close other tabs" skips protected tabs and shows the tooltip.
 
 ## The graphical settings dialog
 
@@ -233,7 +248,9 @@ In order, each step usable on its own:
    Tracking*, which needs a core change (see "Open questions"). The shared
    diff is one hook call in `TerminalWidget.cpp`.
 3. **Tab strip:** `+` button, close buttons, tab context menu (split
-   entries, Rename, Move, Close), Prevent Closing.
+   entries, Rename, Move, Close), Prevent Closing. *Done.* Close buttons
+   already existed. The shared diff is five hook calls in `MainWindow.cpp`
+   and `TerminalWidget.cpp`.
 4. **Main menu:** `KHelpMenu`, Quick Options, Settings entries, Quit.
 5. **Settings dialog** with the managed config file.
 6. **Notifications** through `KNotification` and an `.notifyrc`.
@@ -258,6 +275,11 @@ Steps 1 to 4 need no change to the Ghostty core.
 - **Keybind editor.** A table editor for Ghostty `keybind` lines, with
   conflict detection, is real work and is not required for the first
   settings dialog.
+- **The strip is hidden with one tab.** The window hides the tab bar for a
+  single tab under the default `window-show-tab-bar = auto`, and the `+`
+  button goes with it. `window-show-tab-bar = always` gives the always-visible
+  strip of the reference. The settings dialog should offer it, and the
+  KDE build could default to it through the managed settings file.
 - **Drop-down versus normal window.** Qhostty has both a normal window and a
   quick terminal. The tab strip and menus are shared (see "Principles"). Whether
   the drop-down gets its own menu button or reuses the window's needs a

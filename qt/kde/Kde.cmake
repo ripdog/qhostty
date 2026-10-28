@@ -31,6 +31,9 @@ qt_add_library(qhostty_kde STATIC
   ${QHOSTTY_KDE_DIR}/KdeHooks.h
   ${QHOSTTY_KDE_DIR}/KeySequenceFromTrigger.cpp
   ${QHOSTTY_KDE_DIR}/KeySequenceFromTrigger.h
+  ${QHOSTTY_KDE_DIR}/ShortcutHints.cpp
+  ${QHOSTTY_KDE_DIR}/ShortcutHints.h
+  ${QHOSTTY_KDE_DIR}/TabStrip.cpp
 )
 add_dependencies(qhostty_kde qhostty_libghostty)
 target_include_directories(qhostty_kde PUBLIC "${QHOSTTY_KDE_DIR}")
@@ -60,4 +63,28 @@ if(BUILD_TESTING)
   add_test(NAME qhostty_kde_menu COMMAND qhostty_kde_menu_test)
   set_tests_properties(qhostty_kde_menu PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+  qt_add_executable(qhostty_kde_tabs_test
+    ${QHOSTTY_KDE_DIR}/tests/tst_TabStrip.cpp)
+  target_compile_options(qhostty_kde_tabs_test PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(qhostty_kde_tabs_test PRIVATE qhostty_kde Qt6::Test)
+  set_target_properties(qhostty_kde_tabs_test PROPERTIES
+    BUILD_RPATH "${GHOSTTY_PREFIX}/lib")
+  add_test(NAME qhostty_kde_tabs COMMAND qhostty_kde_tabs_test)
+  set_tests_properties(qhostty_kde_tabs PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+  qt_add_executable(qhostty_kde_tabs_integration_test
+    ${QHOSTTY_KDE_DIR}/tests/tst_TabStripIntegration.cpp)
+  target_compile_options(qhostty_kde_tabs_integration_test PRIVATE
+    -Wall -Wextra -Wpedantic)
+  target_link_libraries(qhostty_kde_tabs_integration_test PRIVATE
+    qhostty_frontend Qt6::Test)
+  set_target_properties(qhostty_kde_tabs_integration_test PROPERTIES
+    BUILD_RPATH "${GHOSTTY_PREFIX}/lib")
+  add_test(NAME qhostty_kde_tabs_integration
+    COMMAND qhostty_kde_tabs_integration_test)
+  set_tests_properties(qhostty_kde_tabs_integration PROPERTIES
+    ENVIRONMENT
+      "QT_QPA_PLATFORM=offscreen;QHOSTTY_DISABLE_GLOBAL_SHORTCUTS=1")
 endif()

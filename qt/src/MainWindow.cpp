@@ -2,6 +2,7 @@
 
 #include "CommandPalette.h"
 #include "GhosttyApp.h"
+#include "KdeHooks.h"
 #include "TerminalTab.h"
 #include "TerminalWidget.h"
 
@@ -45,7 +46,15 @@ MainWindow::MainWindow(GhosttyApp* app,
   auto* layout = new QVBoxLayout(central);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(0);
-  layout->addWidget(m_tabBar);
+  layout->addWidget(qhosttykde::wrapTabBar(
+      m_tabBar, {[this]() { return m_app->config(); }, [this]() {
+                   ghostty_action_s action{};
+                   action.tag = GHOSTTY_ACTION_NEW_TAB;
+                   TerminalTab* tab = currentTab();
+                   (void)handleAction(
+                       tab != nullptr ? tab->activeTerminal() : nullptr,
+                       action);
+                 }}));
   layout->addWidget(m_stack, 1);
   setCentralWidget(central);
   resize(1000, 650);
@@ -78,6 +87,18 @@ MainWindow::MainWindow(GhosttyApp* app,
             }
             QMenu menu(this);
             QAction* detach = menu.addAction(tr("Detach Tab"));
+            qhosttykde::extendTabMenu(
+                &menu,
+                {[this]() { return m_app->config(); }, m_tabBar, index,
+                 m_stack->widget(index),
+                 [this, index](const QString& binding) {
+                   auto* tab = qobject_cast<TerminalTab*>(m_stack->widget(index));
+                   if (tab != nullptr && tab->activeTerminal() != nullptr) {
+                     m_tabBar->setCurrentIndex(index);
+                     tab->activeTerminal()->runBindingAction(binding);
+                   }
+                 },
+                 [this, index]() { closeTab(index); }});
             if (menu.exec(m_tabBar->mapToGlobal(position)) == detach) {
               detachTab(index);
             }
@@ -368,7 +389,7 @@ void MainWindow::closeTab(int index) {
   }
 
   auto* tab = qobject_cast<TerminalTab*>(m_stack->widget(index));
-  if (tab == nullptr || !tab->canClose()) {
+  if (tab == nullptr || qhosttykde::closePrevented(tab) || !tab->canClose()) {
     return;
   }
 
@@ -415,8 +436,11 @@ void MainWindow::connectTab(TerminalTab* tab) {
   disconnect(tab, nullptr, this, nullptr);
   connect(tab, &TerminalTab::titleChanged, this,
           [this, tab](const QString& title) { updateTabTitle(tab, title); });
-  connect(tab, &TerminalTab::closeRequested, this,
-          [this](TerminalTab* page) { closeTab(m_stack->indexOf(page)); });
+  connect(tab, &TerminalTab::closeRequested, this, [this](TerminalTab* page) {
+    // Reached after a shell exits or a pane close was allowed.
+    qhosttykde::allowClose(page);
+    closeTab(m_stack->indexOf(page));
+  });
   connect(tab, &TerminalTab::configChanged, this, &MainWindow::applyConfig);
 }
 

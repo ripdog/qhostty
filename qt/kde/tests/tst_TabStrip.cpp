@@ -1,0 +1,173 @@
+#include "KdeHooks.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QMenu>
+#include <QTabBar>
+#include <QToolButton>
+#include <QtTest>
+
+namespace {
+
+QAction* entry(QMenu* menu, const QString& text) {
+  for (QAction* action : menu->actions()) {
+    if (action->text().section(QLatin1Char('\t'), 0, 0) == text) {
+      return action;
+    }
+  }
+  return nullptr;
+}
+
+}  // namespace
+
+class TabStripTest : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void newTabButtonRunsTheWindowsNewTab();
+  void stripFollowsTheTabBarVisibility();
+  void menuHasKonsoleSessionEntries();
+  void moveEntriesAreDisabledAtTheEnds();
+  void preventClosingProtectsTheTabAndItsTerminals();
+  void shellExitIsNotPrevented();
+};
+
+void TabStripTest::newTabButtonRunsTheWindowsNewTab() {
+  QWidget window;
+  auto* tabBar = new QTabBar(&window);
+  int created = 0;
+  QWidget* strip = qhosttykde::wrapTabBar(
+      tabBar, {[]() { return ghostty_config_t(nullptr); },
+               [&created]() { ++created; }});
+  QCOMPARE(tabBar->parentWidget(), strip);
+
+  auto* button = strip->findChild<QToolButton*>(
+      QStringLiteral("qhostty-kde-new-tab"));
+  QVERIFY(button != nullptr);
+  QVERIFY(!button->icon().isNull());
+  button->click();
+  QCOMPARE(created, 1);
+}
+
+void TabStripTest::stripFollowsTheTabBarVisibility() {
+  QWidget window;
+  auto* tabBar = new QTabBar(&window);
+  QWidget* strip = qhosttykde::wrapTabBar(
+      tabBar, {[]() { return ghostty_config_t(nullptr); }, []() {}});
+  window.show();
+  QVERIFY(strip->isVisible());
+
+  // The window hides the tab bar itself, not the strip.
+  tabBar->setVisible(false);
+  QVERIFY(!strip->isVisible());
+  tabBar->setVisible(true);
+  QVERIFY(strip->isVisible());
+  QVERIFY(tabBar->isVisible());
+}
+
+namespace {
+
+struct MenuFixture {
+  QTabBar tabBar;
+  QWidget tab;
+  QMenu menu;
+  QStringList ran;
+  int closed = 0;
+  QAction* detach = nullptr;
+
+  explicit MenuFixture(int index, int count = 3) {
+    for (int i = 0; i < count; ++i) {
+      tabBar.addTab(QStringLiteral("tab %1").arg(i));
+    }
+    detach = menu.addAction(QStringLiteral("Detach Tab"));
+    qhosttykde::extendTabMenu(
+        &menu, {[]() { return ghostty_config_t(nullptr); }, &tabBar, index,
+                &tab,
+                [this](const QString& binding) { ran.append(binding); },
+                [this]() { ++closed; }});
+  }
+};
+
+}  // namespace
+
+void TabStripTest::menuHasKonsoleSessionEntries() {
+  MenuFixture f(1);
+  QStringList titles;
+  for (const QAction* action : f.menu.actions()) {
+    titles.append(action->isSeparator() ? QStringLiteral("-")
+                                        : action->text());
+  }
+  QCOMPARE(titles,
+           QStringList({"Split Left/Right", "Split Top/Bottom", "-",
+                        "Rename Session…", "Prevent Closing", "-",
+                        "Move Session Left", "Move Session Right",
+                        "Detach Tab", "-", "Close Active Terminal",
+                        "Close Session"}));
+
+  entry(&f.menu, QStringLiteral("Split Left/Right"))->trigger();
+  entry(&f.menu, QStringLiteral("Split Top/Bottom"))->trigger();
+  entry(&f.menu, QStringLiteral("Rename Session…"))->trigger();
+  entry(&f.menu, QStringLiteral("Close Active Terminal"))->trigger();
+  QCOMPARE(f.ran, QStringList({"new_split:right", "new_split:down",
+                               "prompt_tab_title", "close_surface"}));
+
+  // Close Session goes through the window, which honours Prevent Closing.
+  entry(&f.menu, QStringLiteral("Close Session"))->trigger();
+  QCOMPARE(f.closed, 1);
+}
+
+void TabStripTest::moveEntriesAreDisabledAtTheEnds() {
+  {
+    MenuFixture first(0);
+    QVERIFY(!entry(&first.menu, QStringLiteral("Move Session Left"))
+                 ->isEnabled());
+    QVERIFY(entry(&first.menu, QStringLiteral("Move Session Right"))
+                ->isEnabled());
+  }
+  {
+    MenuFixture last(2);
+    QVERIFY(entry(&last.menu, QStringLiteral("Move Session Left"))
+                ->isEnabled());
+    QVERIFY(!entry(&last.menu, QStringLiteral("Move Session Right"))
+                 ->isEnabled());
+  }
+  MenuFixture middle(1);
+  entry(&middle.menu, QStringLiteral("Move Session Right"))->trigger();
+  QCOMPARE(middle.tabBar.tabText(2), QStringLiteral("tab 1"));
+}
+
+void TabStripTest::preventClosingProtectsTheTabAndItsTerminals() {
+  MenuFixture f(1);
+  auto* terminal = new QWidget(&f.tab);
+  QAction* prevent = entry(&f.menu, QStringLiteral("Prevent Closing"));
+  QVERIFY(prevent->isCheckable());
+  QVERIFY(!prevent->isChecked());
+  QVERIFY(!qhosttykde::closePrevented(&f.tab));
+
+  prevent->toggle();
+  QVERIFY(qhosttykde::closePrevented(&f.tab));
+  QVERIFY(qhosttykde::closePrevented(terminal));
+  QVERIFY(!f.tabBar.tabIcon(1).isNull());
+  QVERIFY(f.tabBar.tabIcon(0).isNull());
+
+  prevent->toggle();
+  QVERIFY(!qhosttykde::closePrevented(&f.tab));
+  QVERIFY(f.tabBar.tabIcon(1).isNull());
+}
+
+void TabStripTest::shellExitIsNotPrevented() {
+  MenuFixture f(0);
+  entry(&f.menu, QStringLiteral("Prevent Closing"))->toggle();
+  QVERIFY(qhosttykde::closePrevented(&f.tab));
+  // The window calls this before closing a tab whose shell exited.
+  qhosttykde::allowClose(&f.tab);
+  QVERIFY(!qhosttykde::closePrevented(&f.tab));
+}
+
+int main(int argc, char** argv) {
+  QApplication app(argc, argv);
+  TabStripTest test;
+  return QTest::qExec(&test, argc, argv);
+}
+
+#include "tst_TabStrip.moc"

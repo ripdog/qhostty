@@ -1,6 +1,6 @@
 #include "ContextMenuEntries.h"
 #include "KdeHooks.h"
-#include "KeySequenceFromTrigger.h"
+#include "ShortcutHints.h"
 
 #include <KIconTheme>
 
@@ -14,8 +14,6 @@
 namespace qhosttykde {
 
 namespace {
-
-constexpr const char* baseTextProperty = "qhostty-base-text";
 
 // Freedesktop icon names, resolved by the active theme (Breeze on Plasma).
 const QHash<QString, QString>& bindingIcons() {
@@ -60,14 +58,6 @@ const QHash<QString, QString>& objectIcons() {
   return icons;
 }
 
-// The Ghostty action an entry runs: the frontend's entries keep it in data(),
-// the entries added here in a property.
-QString bindingOf(const QAction* action) {
-  const QString binding = action->data().toString();
-  return binding.isEmpty() ? action->property(bindingProperty).toString()
-                           : binding;
-}
-
 QString iconName(const QAction* action) {
   const QString binding = bindingOf(action);
   if (!binding.isEmpty() && bindingIcons().contains(binding)) {
@@ -85,32 +75,8 @@ void decorate(QMenu* menu) {
     if (!name.isEmpty()) {
       action->setIcon(QIcon::fromTheme(name));
     }
-    if (!bindingOf(action).isEmpty()) {
-      action->setProperty(baseTextProperty, action->text());
-    }
     if (action->menu() != nullptr) {
       decorate(action->menu());
-    }
-  }
-}
-
-// Text after a tab is shown as the shortcut, without registering a real
-// shortcut: the terminal widget owns key handling, not the menu.
-void refreshShortcuts(QMenu* menu, ghostty_config_t config) {
-  for (QAction* action : menu->actions()) {
-    const QVariant base = action->property(baseTextProperty);
-    if (base.isValid()) {
-      const QByteArray binding = bindingOf(action).toUtf8();
-      const QKeySequence sequence = keySequenceFromTrigger(
-          ghostty_config_trigger(config, binding.constData(),
-                                 static_cast<uintptr_t>(binding.size())));
-      action->setText(sequence.isEmpty()
-                          ? base.toString()
-                          : base.toString() + QLatin1Char('\t') +
-                                sequence.toString(QKeySequence::NativeText));
-    }
-    if (action->menu() != nullptr) {
-      refreshShortcuts(action->menu(), config);
     }
   }
 }
@@ -125,11 +91,12 @@ void decorateContextMenu(QMenu* menu, ContextMenuContext context) {
   const std::function<void()> refreshEntries =
       addContextMenuEntries(menu, context);
   decorate(menu);
+  prepareShortcutHints(menu);
   QObject::connect(menu, &QMenu::aboutToShow, menu,
                    [menu, context = std::move(context), refreshEntries]() {
                      refreshEntries();
                      if (ghostty_config_t current = context.config()) {
-                       refreshShortcuts(menu, current);
+                       showShortcutHints(menu, current);
                      }
                    });
 }

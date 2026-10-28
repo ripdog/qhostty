@@ -461,6 +461,9 @@ void TerminalWidget::writeClipboard(ghostty_clipboard_e location,
 }
 
 void TerminalWidget::requestClose(bool processAlive) {
+  if (processAlive && qhosttykde::closePrevented(this)) {
+    return;
+  }
   if (processAlive && m_surface != nullptr &&
       ghostty_surface_needs_confirm_quit(m_surface)) {
     const auto answer = QMessageBox::question(

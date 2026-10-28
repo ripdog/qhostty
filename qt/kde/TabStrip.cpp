@@ -1,0 +1,216 @@
+#include "KdeHooks.h"
+
+#include "KeySequenceFromTrigger.h"
+#include "ShortcutHints.h"
+
+#include <KLocalizedString>
+
+#include <QAction>
+#include <QCursor>
+#include <QEvent>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QKeySequence>
+#include <QMenu>
+#include <QToolButton>
+#include <QToolTip>
+
+#include <cstring>
+#include <utility>
+
+namespace qhosttykde {
+
+namespace {
+
+// Keeps the strip's visibility equal to the tab bar's own. The window hides
+// the tab bar by calling setVisible on it, which a plain parent would not
+// pass on to the button beside it.
+class FollowVisibility : public QObject {
+ public:
+  FollowVisibility(QWidget* source, QWidget* follower)
+      : QObject(follower), m_follower(follower) {
+    source->installEventFilter(this);
+  }
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    // Sent for an explicit show or hide, even while the parent is hidden.
+    if (event->type() == QEvent::ShowToParent) {
+      m_follower->show();
+    } else if (event->type() == QEvent::HideToParent) {
+      m_follower->hide();
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+ private:
+  QWidget* m_follower;
+};
+
+QString newTabToolTip(const ConfigGetter& config) {
+  const QString text = i18n("New Tab");
+  ghostty_config_t current = config ? config() : nullptr;
+  if (current == nullptr) {
+    return text;
+  }
+  const char* binding = "new_tab";
+  const QKeySequence sequence = keySequenceFromTrigger(
+      ghostty_config_trigger(current, binding, std::strlen(binding)));
+  return sequence.isEmpty()
+             ? text
+             : text + QStringLiteral(" (%1)").arg(
+                          sequence.toString(QKeySequence::NativeText));
+}
+
+QAction* addEntry(QMenu* menu,
+                  const QString& text,
+                  const QString& icon,
+                  const QString& binding) {
+  QAction* action = menu->addAction(QIcon::fromTheme(icon), text);
+  if (!binding.isEmpty()) {
+    action->setProperty(bindingProperty, binding);
+  }
+  return action;
+}
+
+}  // namespace
+
+QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
+  auto* strip = new QWidget(tabBar->parentWidget());
+  strip->setObjectName(QStringLiteral("qhostty-kde-tab-strip"));
+  auto* layout = new QHBoxLayout(strip);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(0);
+
+  auto* newTab = new QToolButton(strip);
+  newTab->setObjectName(QStringLiteral("qhostty-kde-new-tab"));
+  newTab->setAutoRaise(true);
+  newTab->setIcon(QIcon::fromTheme(QStringLiteral("tab-new")));
+  newTab->setToolTip(newTabToolTip(context.config));
+  newTab->setFocusPolicy(Qt::NoFocus);
+  QObject::connect(newTab, &QToolButton::clicked, newTab,
+                   [newTab, config = context.config,
+                    action = std::move(context.newTab)]() {
+                     action();
+                     // Config reloads can rebind the key.
+                     newTab->setToolTip(newTabToolTip(config));
+                   });
+
+  layout->addWidget(newTab);
+  tabBar->setParent(strip);
+  layout->addWidget(tabBar, 1);
+
+  strip->setVisible(!tabBar->isHidden());
+  new FollowVisibility(tabBar, strip);
+  return strip;
+}
+
+void extendTabMenu(QMenu* menu, TabMenuContext context) {
+  if (menu->actions().isEmpty() || context.tab == nullptr) {
+    return;
+  }
+  // The frontend's own entries stay; Konsole's go around them.
+  QAction* frontendFirst = menu->actions().first();
+
+  QMenu scratch;
+  const auto runner = [context](const QString& binding) {
+    return [context, binding]() { context.runBinding(binding); };
+  };
+
+  QAction* splitRight =
+      addEntry(&scratch, i18n("Split Left/Right"),
+               QStringLiteral("view-split-left-right"),
+               QStringLiteral("new_split:right"));
+  QObject::connect(splitRight, &QAction::triggered, menu,
+                   runner(QStringLiteral("new_split:right")));
+  QAction* splitDown = addEntry(&scratch, i18n("Split Top/Bottom"),
+                                QStringLiteral("view-split-top-bottom"),
+                                QStringLiteral("new_split:down"));
+  QObject::connect(splitDown, &QAction::triggered, menu,
+                   runner(QStringLiteral("new_split:down")));
+  scratch.addSeparator();
+
+  QAction* rename = addEntry(&scratch, i18n("Rename Session…"),
+                             QStringLiteral("edit-rename"),
+                             QStringLiteral("prompt_tab_title"));
+  QObject::connect(rename, &QAction::triggered, menu,
+                   runner(QStringLiteral("prompt_tab_title")));
+
+  QAction* prevent = addEntry(&scratch, i18n("Prevent Closing"),
+                              QStringLiteral("object-locked"), QString());
+  prevent->setCheckable(true);
+  prevent->setChecked(context.tab->property(preventClosingProperty).toBool());
+  QObject::connect(prevent, &QAction::toggled, menu, [context](bool on) {
+    context.tab->setProperty(preventClosingProperty, on);
+    context.tabBar->setTabIcon(
+        context.index,
+        on ? QIcon::fromTheme(QStringLiteral("object-locked")) : QIcon());
+  });
+  scratch.addSeparator();
+
+  const int count = context.tabBar->count();
+  QAction* moveLeft = addEntry(&scratch, i18n("Move Session Left"),
+                               QStringLiteral("go-previous"),
+                               QStringLiteral("move_tab:-1"));
+  moveLeft->setEnabled(context.index > 0);
+  QObject::connect(moveLeft, &QAction::triggered, menu, [context]() {
+    context.tabBar->moveTab(context.index, context.index - 1);
+  });
+  QAction* moveRight = addEntry(&scratch, i18n("Move Session Right"),
+                                QStringLiteral("go-next"),
+                                QStringLiteral("move_tab:1"));
+  moveRight->setEnabled(context.index + 1 < count);
+  QObject::connect(moveRight, &QAction::triggered, menu, [context]() {
+    context.tabBar->moveTab(context.index, context.index + 1);
+  });
+
+  // Entries after the frontend's "Detach Tab".
+  QMenu after;
+  after.addSeparator();
+  QAction* closeTerminal = addEntry(&after, i18n("Close Active Terminal"),
+                                    QStringLiteral("window-close"),
+                                    QStringLiteral("close_surface"));
+  QObject::connect(closeTerminal, &QAction::triggered, menu,
+                   runner(QStringLiteral("close_surface")));
+  QAction* closeSession = addEntry(&after, i18n("Close Session"),
+                                   QStringLiteral("tab-close"),
+                                   QStringLiteral("close_tab"));
+  QObject::connect(closeSession, &QAction::triggered, menu,
+                   [closeTab = context.closeTab]() { closeTab(); });
+
+  const QList<QAction*> before = scratch.actions();
+  for (QAction* action : before) {
+    scratch.removeAction(action);
+    action->setParent(menu);
+    menu->insertAction(frontendFirst, action);
+  }
+  const QList<QAction*> tail = after.actions();
+  for (QAction* action : tail) {
+    after.removeAction(action);
+    action->setParent(menu);
+    menu->addAction(action);
+  }
+
+  prepareShortcutHints(menu);
+  if (ghostty_config_t current = context.config ? context.config() : nullptr) {
+    showShortcutHints(menu, current);
+  }
+}
+
+bool closePrevented(const QWidget* widget) {
+  for (; widget != nullptr; widget = widget->parentWidget()) {
+    if (widget->property(preventClosingProperty).toBool()) {
+      QToolTip::showText(QCursor::pos(),
+                         i18n("This tab is protected. Turn off Prevent "
+                              "Closing to close it."));
+      return true;
+    }
+  }
+  return false;
+}
+
+void allowClose(QWidget* tab) {
+  tab->setProperty(preventClosingProperty, false);
+}
+
+}  // namespace qhosttykde

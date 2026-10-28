@@ -7,10 +7,12 @@
 #include <ghostty.h>
 
 #include <QString>
+#include <QTabBar>
 
 #include <functional>
 
 class QMenu;
+class QWidget;
 
 namespace qhosttykde {
 
@@ -24,6 +26,25 @@ struct ContextMenuContext {
   std::function<bool()> readOnly;
 };
 
+// What the tab strip needs from the window that owns it.
+struct TabStripContext {
+  ConfigGetter config;
+  std::function<void()> newTab;
+};
+
+// What a tab's context menu needs to act on the tab it was opened on.
+struct TabMenuContext {
+  ConfigGetter config;
+  QTabBar* tabBar = nullptr;
+  int index = -1;
+  // The tab's page, which carries per-tab state such as Prevent Closing.
+  QWidget* tab = nullptr;
+  // Runs a Ghostty binding action on the tab's active terminal.
+  std::function<void(const QString&)> runBinding;
+  // Closes the tab, as the window does for its own close button.
+  std::function<void()> closeTab;
+};
+
 #ifdef QHOSTTY_KDE
 // Extends a terminal context menu the way Konsole's looks: entries for the
 // working directory, search, scrollback and read-only mode, icons from the
@@ -31,8 +52,32 @@ struct ContextMenuContext {
 // frontend's own entries are recognised by the binding action string in
 // QAction::data().
 void decorateContextMenu(QMenu* menu, ContextMenuContext context);
+
+// Returns the widget to lay out in place of the tab bar: the tab bar with a
+// "new tab" button beside it. It is shown and hidden with the tab bar, so
+// the window's own tab bar visibility rules still apply.
+QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context);
+
+// Adds Konsole's session entries to the menu of one tab. The menu already
+// holds the frontend's entries; these go around them.
+void extendTabMenu(QMenu* menu, TabMenuContext context);
+
+// Prevent Closing: whether the user may close this widget's tab, or the
+// terminals in it, by hand. A shell that exits on its own is not prevented;
+// the window calls allowClose for that before closing the tab.
+bool closePrevented(const QWidget* widget);
+// The tab property that holds the flag.
+inline constexpr const char* preventClosingProperty =
+    "qhostty-kde-prevent-closing";
+void allowClose(QWidget* tab);
 #else
 inline void decorateContextMenu(QMenu*, ContextMenuContext) {}
+inline QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext) {
+  return tabBar;
+}
+inline void extendTabMenu(QMenu*, TabMenuContext) {}
+inline bool closePrevented(const QWidget*) { return false; }
+inline void allowClose(QWidget*) {}
 #endif
 
 }  // namespace qhosttykde
