@@ -115,13 +115,13 @@ void TabStripTest::mainMenuHasHelpQuickOptionsAndSettings() {
                       : action->text().remove(QLatin1Char('&')));
   }
   // KHelpMenu supplies the first four; their wording is KDE's.
-  QVERIFY2(titles.size() == 12, qPrintable(titles.join(QLatin1Char('|'))));
+  QVERIFY2(titles.size() == 13, qPrintable(titles.join(QLatin1Char('|'))));
   QVERIFY(titles.at(2).contains(QStringLiteral("About Qhostty")));
   QVERIFY(titles.at(3).contains(QStringLiteral("About KDE")));
   QCOMPARE(titles.mid(4),
            QStringList({"Quick Options", "Full Screen Mode",
                         "Command Palette", "Settings",
-                        "Open Configuration File", "Reload Configuration",
+                        "Configure Qhostty…", "Open Configuration File", "Reload Configuration",
                         "-", "Quit"}));
 }
 

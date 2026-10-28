@@ -48,6 +48,11 @@ struct TabMenuContext {
 };
 
 #ifdef QHOSTTY_KDE
+// Loads the settings dialog's saved settings into a configuration that is
+// being built. Call after the user's own files, so the dialog's choices win,
+// and before command line arguments, which still win over both.
+void loadManagedSettings(ghostty_config_t config);
+
 // Extends a terminal context menu the way Konsole's looks: entries for the
 // working directory, search, scrollback and read-only mode, icons from the
 // active icon theme, and the key bound to each entry's Ghostty action. The
@@ -73,6 +78,7 @@ inline constexpr const char* preventClosingProperty =
     "qhostty-kde-prevent-closing";
 void allowClose(QWidget* tab);
 #else
+inline void loadManagedSettings(ghostty_config_t) {}
 inline void decorateContextMenu(QMenu*, ContextMenuContext) {}
 inline QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext) {
   return tabBar;

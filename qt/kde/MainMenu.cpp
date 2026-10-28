@@ -1,10 +1,12 @@
 #include "MainMenu.h"
 
+#include "SettingsDialog.h"
 #include "ShortcutHints.h"
 
 #include <KAboutData>
 #include <KHelpMenu>
 #include <KLocalizedString>
+#include <KStandardAction>
 
 #include <QAction>
 #include <QApplication>
@@ -84,7 +86,13 @@ QMenu* createMainMenu(QWidget* parent, const TabStripContext& context) {
            QStringLiteral("toggle_command_palette"), context);
 
   menu->addSection(i18n("Settings"));
-  addEntry(menu, i18n("Open Configuration File"), QStringLiteral("configure"),
+  QAction* configure = KStandardAction::preferences(
+      parent, [parent, context]() { showSettingsDialog(parent, context); },
+      menu);
+  configure->setObjectName(QStringLiteral("qhostty-kde-configure"));
+  menu->addAction(configure);
+  addEntry(menu, i18n("Open Configuration File"),
+           QStringLiteral("document-edit"),
            QStringLiteral("open_config"), context);
   addEntry(menu, i18n("Reload Configuration"), QStringLiteral("view-refresh"),
            QStringLiteral("reload_config"), context);

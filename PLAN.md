@@ -128,8 +128,8 @@ Steps, in order:
 1. Icons and shortcut hints in the terminal context menu. *Done.*
 2. Terminal context menu to match the reference: Find, Scrollback, Read-Only, Allow Mouse Tracking, Open File Manager, Open Folder With. *Done, except Allow Mouse Tracking, which needs a core change.*
 3. Tab strip: `+` button, close buttons, tab context menu, Prevent Closing. *Done.*
-4. Main menu with KDE's Help menu, Quick Options, and Settings entries. *Done for what exists today; the rest arrives with steps 5 and 6.*
-5. Graphical settings dialog, saved to a Qhostty-managed config file that never rewrites the user's hand-written Ghostty config.
+4. Main menu with KDE's Help menu, Quick Options, and Settings entries. *Done for what exists today, including Configure Qhostty…; Configure Notifications… arrives with step 6.*
+5. Graphical settings dialog, saved to a Qhostty-managed config file that never rewrites the user's hand-written Ghostty config. *Done for the Appearance, Terminal, Window and Drop-down pages; Shortcuts, Notifications and Profiles pages arrive with their steps.*
 6. Notifications through `KNotification`, configurable from Plasma's notification settings.
 7. Profiles.
 8. Activity and silence monitoring, if the core can report output.

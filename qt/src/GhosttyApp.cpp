@@ -1,6 +1,7 @@
 #include "GhosttyApp.h"
 
 #include "GlobalShortcuts.h"
+#include "KdeHooks.h"
 #include "MainWindow.h"
 #include "QuickTerminal.h"
 #include "TerminalTab.h"
@@ -34,6 +35,7 @@ ghostty_config_t loadConfig() {
   }
 
   ghostty_config_load_default_files(config);
+  qhosttykde::loadManagedSettings(config);
   ghostty_config_load_cli_args(config);
   ghostty_config_load_recursive_files(config);
   ghostty_config_finalize(config);

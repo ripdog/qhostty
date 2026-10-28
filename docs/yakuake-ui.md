@@ -123,7 +123,7 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Quick Options: Screen, Width, Height | Ghostty has config keys (`quick-terminal-screen`, `quick-terminal-size`) | Submenus of preset values writing to the config. |
 | Configure Keyboard Shortcuts… | no | `KShortcutsDialog` for Qhostty's own actions and `KGlobalAccel` for the global one. Ghostty keybinds are text lines today. A table editor for them is a separate piece of work. |
 | Configure Notifications… | desktop notifications go out as plain notifications | `KNotification` with an `.notifyrc` file, so the Plasma notification settings page can configure Qhostty events (bell, command finished, desktop notification). |
-| Configure Qhostty… | no | The graphical settings dialog described next. |
+| Configure Qhostty… | **done** (`qt/kde/SettingsDialog.cpp`) | The graphical settings dialog described next, opened from the main menu with `KStandardAction::preferences`. |
 | Manage / Edit / Switch Profile | no concept in Ghostty | See "Profiles". |
 
 ## Prevent Closing
@@ -143,41 +143,55 @@ tab's page widget, with a lock icon on the tab.
 
 ## The graphical settings dialog
 
-The dialog is a `KPageDialog` or `KConfigDialog` with a sidebar, in the style
-of other KDE settings windows:
+*Done for the pages below.* The dialog is a `KPageDialog` with a sidebar, in
+the style of other KDE settings windows. It is generated from a table
+(`qt/kde/SettingsSchema.cpp`): each option has a key, label, tooltip and
+widget kind, so adding an option is one entry.
 
-- **Appearance:** theme, font family and size, background opacity, cursor
-  style, padding.
-- **Terminal:** shell command, working directory, scrollback, copy on
-  select, mouse behaviour.
-- **Drop-down:** position, size, screen, animation duration, autohide,
-  keyboard interactivity.
-- **Shortcuts:** global toggle shortcut, and a table of Ghostty keybinds.
-- **Notifications:** opens the KDE notification settings for Qhostty.
-- **Profiles:** see below.
+| Page | Options |
+| --- | --- |
+| Appearance | font family, font size, colour theme, background opacity, cursor style, padding |
+| Terminal | shell command, starting directory, scrollback lines, copy on select, hide pointer while typing, confirm before closing, new tabs inherit the directory |
+| Window | show the tab bar (`always` gives the permanent strip of the reference), window decorations |
+| Drop-down | edge, size, screen, animation, hide on focus loss, keyboard focus |
+
+Still to come, with the steps that need them: **Shortcuts** (global toggle
+shortcut and a keybind table), **Notifications** (step 6) and **Profiles**
+(step 7).
 
 ### Where the settings are saved
 
 Ghostty's config is a plain text file that users also edit by hand, with
 comments and unknown lines. A dialog that rewrites that file would destroy
-hand-written content. Two ways to avoid it:
+hand-written content, so the dialog never touches it. It writes
+`~/.config/qhostty/settings.conf` (`QHOSTTY_SETTINGS_FILE` overrides the
+path, for tests) and Qhostty loads that file after the user's files and
+before command line arguments. Dialog choices therefore win over the
+hand-written file, and the dialog says so on every page.
 
-1. **A separate managed file.** The dialog writes
-   `~/.config/qhostty/settings.conf` and Qhostty loads it after the user's
-   file, so dialog choices win and the hand-written file is never rewritten.
-   The cost is that hand-edits to a key the dialog also sets are overridden,
-   and the dialog should say so.
-2. **Round-trip editing of the user's file.** Parse enough to change a value
-   in place and leave everything else alone. This is nicer to use and more
-   work to get right.
+Round-trip editing of the user's own file was the alternative. It is nicer to
+use and more work to get right, so it stays a possible later change if the
+override rule confuses users.
 
-**Recommendation:** start with option 1. It cannot lose user content and it
-can be shipped early. Revisit option 2 if users find the override rule
-confusing.
+How the dialog behaves:
 
-The dialog reads current values through `ghostty_config_get`, and a change
-applies by reloading the configuration. Values that Ghostty applies live
-(font size, colours, opacity) should take effect without a restart.
+- **Initial values** come from the configuration in effect
+  (`ghostty_config_get`), or from the managed file when it sets the key.
+  Free-form options the C API cannot report (font family, theme, command,
+  padding, sizes) start blank with an "Inherited" hint: blank means the
+  dialog does not manage that option.
+- **Apply** writes only what changed, and reloads the configuration with the
+  `reload_config` binding. Emptying a text field removes its key. Comments
+  and unknown lines already in the managed file are kept, and the file is
+  written atomically.
+- **Defaults** resets every field to Ghostty's built-in default and, on
+  Apply, removes the keys from the managed file. An option the user's own
+  config sets then goes back to that value.
+- A value the dialog has no entry for (for example from a newer Ghostty) is
+  shown as it is, so opening and applying the dialog never replaces it.
+- A test loads every choice and range in the table through the Ghostty core
+  and checks for diagnostics, so a renamed enum value in a core update fails
+  a test instead of a user's config.
 
 ## Profiles
 
@@ -255,9 +269,12 @@ In order, each step usable on its own:
    for what exists today*: Help, Full Screen Mode, Command Palette, Open and
    Reload Configuration, Quit. The remaining entries arrive with the steps
    that implement them: the drop-down options, Configure Keyboard Shortcuts…
-   and Configure Qhostty… with step 5, Configure Notifications… with step 6.
+   with step 5 (Configure Qhostty…, done) and Configure Notifications… with
+   step 6.
    One more hook argument in `MainWindow.cpp`.
-5. **Settings dialog** with the managed config file.
+5. **Settings dialog** with the managed config file. *Done* for the
+   Appearance, Terminal, Window and Drop-down pages. The shared diff is one
+   hook call in `GhosttyApp.cpp`.
 6. **Notifications** through `KNotification` and an `.notifyrc`.
 7. **Profiles.**
 8. **Activity and silence monitoring.**
@@ -283,8 +300,8 @@ Steps 1 to 4 need no change to the Ghostty core.
 - **The strip is hidden with one tab.** The window hides the tab bar for a
   single tab under the default `window-show-tab-bar = auto`, and the `+`
   button goes with it. `window-show-tab-bar = always` gives the always-visible
-  strip of the reference. The settings dialog should offer it, and the
-  KDE build could default to it through the managed settings file.
+  strip of the reference. The settings dialog offers it on the Window page.
+  Whether the KDE build should default to it is undecided.
 - **Drop-down versus normal window.** Qhostty has both a normal window and a
   quick terminal. The tab strip and menus are shared (see "Principles"). Whether
   the drop-down gets its own menu button or reuses the window's needs a

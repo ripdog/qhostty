@@ -19,11 +19,14 @@ if(QHOSTTY_KDE)
   find_package(KF6JobWidgets QUIET)
   find_package(KF6XmlGui QUIET)
   find_package(KF6CoreAddons QUIET)
+  find_package(KF6ConfigWidgets QUIET)
+  find_package(KF6WidgetsAddons QUIET)
 endif()
 
 if(NOT (QHOSTTY_KDE AND KF6IconThemes_FOUND AND KF6I18n_FOUND AND
         KF6KIO_FOUND AND KF6Service_FOUND AND KF6JobWidgets_FOUND AND
-        KF6XmlGui_FOUND AND KF6CoreAddons_FOUND))
+        KF6XmlGui_FOUND AND KF6CoreAddons_FOUND AND
+        KF6ConfigWidgets_FOUND AND KF6WidgetsAddons_FOUND))
   return()
 endif()
 
@@ -36,6 +39,12 @@ qt_add_library(qhostty_kde STATIC
   ${QHOSTTY_KDE_DIR}/KeySequenceFromTrigger.h
   ${QHOSTTY_KDE_DIR}/MainMenu.cpp
   ${QHOSTTY_KDE_DIR}/MainMenu.h
+  ${QHOSTTY_KDE_DIR}/ManagedSettings.cpp
+  ${QHOSTTY_KDE_DIR}/ManagedSettings.h
+  ${QHOSTTY_KDE_DIR}/SettingsDialog.cpp
+  ${QHOSTTY_KDE_DIR}/SettingsDialog.h
+  ${QHOSTTY_KDE_DIR}/SettingsSchema.cpp
+  ${QHOSTTY_KDE_DIR}/SettingsSchema.h
   ${QHOSTTY_KDE_DIR}/ShortcutHints.cpp
   ${QHOSTTY_KDE_DIR}/ShortcutHints.h
   ${QHOSTTY_KDE_DIR}/TabStrip.cpp
@@ -49,6 +58,7 @@ target_compile_options(qhostty_kde PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(qhostty_kde PUBLIC
   Ghostty::Core
   Qt6::Widgets
+  KF6::ConfigWidgets
   KF6::CoreAddons
   KF6::I18n
   KF6::IconThemes
@@ -56,6 +66,7 @@ target_link_libraries(qhostty_kde PUBLIC
   KF6::KIOGui
   KF6::KIOWidgets
   KF6::Service
+  KF6::WidgetsAddons
   KF6::XmlGui
 )
 
@@ -79,6 +90,18 @@ if(BUILD_TESTING)
     BUILD_RPATH "${GHOSTTY_PREFIX}/lib")
   add_test(NAME qhostty_kde_tabs COMMAND qhostty_kde_tabs_test)
   set_tests_properties(qhostty_kde_tabs PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+  qt_add_executable(qhostty_kde_settings_test
+    ${QHOSTTY_KDE_DIR}/tests/tst_Settings.cpp)
+  target_compile_options(qhostty_kde_settings_test PRIVATE
+    -Wall -Wextra -Wpedantic)
+  target_link_libraries(qhostty_kde_settings_test PRIVATE
+    qhostty_kde Qt6::Test)
+  set_target_properties(qhostty_kde_settings_test PROPERTIES
+    BUILD_RPATH "${GHOSTTY_PREFIX}/lib")
+  add_test(NAME qhostty_kde_settings COMMAND qhostty_kde_settings_test)
+  set_tests_properties(qhostty_kde_settings PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
   qt_add_executable(qhostty_kde_tabs_integration_test
