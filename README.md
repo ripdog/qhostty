@@ -91,4 +91,4 @@ A Plasma Wayland smoke test must cover shell rendering, keyboard shortcuts, IME 
 - The package temporarily reuses Ghostty's icon and depends on Ghostty terminfo and shell-integration packages.
 - NVIDIA, ibus, fcitx, CJK input, and 200% scaling still need broader manual hardware coverage.
 
-See [PLAN.md](PLAN.md) for the roadmap and [docs/upstream-sync.md](docs/upstream-sync.md) for how the fork tracks Ghostty. Qhostty is independent from the official Ghostty project and uses the [MIT license](LICENSE).
+See [PLAN.md](PLAN.md) for the roadmap, [docs/yakuake-ui.md](docs/yakuake-ui.md) for the planned KDE-style interface, and [docs/upstream-sync.md](docs/upstream-sync.md) for how the fork tracks Ghostty. Qhostty is independent from the official Ghostty project and uses the [MIT license](LICENSE).
