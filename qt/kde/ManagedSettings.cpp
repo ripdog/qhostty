@@ -1,12 +1,14 @@
 #include "ManagedSettings.h"
 
 #include "KdeHooks.h"
+#include "ShortcutSettings.h"
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QTemporaryFile>
 
 namespace qhosttykde {
 
@@ -146,13 +148,34 @@ bool ManagedSettings::save(QString* error) const {
   return true;
 }
 
-void loadManagedSettings(ghostty_config_t config) {
-  const QString path = ManagedSettings::defaultPath();
-  if (!QFileInfo::exists(path)) {
+namespace {
+void loadIfPresent(ghostty_config_t config, const QString& path) {
+  if (QFileInfo::exists(path)) {
+    const QByteArray encoded = QFile::encodeName(path);
+    ghostty_config_load_file(config, encoded.constData());
+  }
+}
+}  // namespace
+
+void loadSettingsFile(ghostty_config_t config) {
+  loadIfPresent(config, ManagedSettings::defaultPath());
+}
+
+void loadKdeDefaults(ghostty_config_t config) {
+  // The tab strip carries the new-tab button and the main menu, so it stays
+  // visible even with one tab.
+  QTemporaryFile file;
+  if (!file.open()) {
     return;
   }
-  const QByteArray encoded = QFile::encodeName(path);
-  ghostty_config_load_file(config, encoded.constData());
+  file.write("window-show-tab-bar = always\n");
+  file.close();
+  loadIfPresent(config, file.fileName());
+}
+
+void loadManagedSettings(ghostty_config_t config) {
+  loadSettingsFile(config);
+  loadIfPresent(config, shortcutsPath());
 }
 
 }  // namespace qhosttykde

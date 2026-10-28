@@ -43,11 +43,14 @@ void TabStripIntegrationTest::newTabButtonAddsATab() {
   QTabBar* tabBar = tabBarOf(window);
   QCOMPARE(tabBar->count(), 1);
 
-  // With one tab the window hides its tab bar, and the strip goes with it.
+  // The KDE build shows the strip even with one tab: the main menu is on it.
   auto* button =
       window.findChild<QToolButton*>(QStringLiteral("qhostty-kde-new-tab"));
   QVERIFY(button != nullptr);
-  QVERIFY(!button->isVisible());
+  QVERIFY(button->isVisible());
+  QVERIFY(window.findChild<QToolButton*>(
+              QStringLiteral("qhostty-kde-main-menu-button"))
+              ->isVisible());
 
   button->click();
   QCOMPARE(tabBar->count(), 2);

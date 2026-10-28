@@ -34,6 +34,7 @@ ghostty_config_t loadConfig() {
     return nullptr;
   }
 
+  qhosttykde::loadKdeDefaults(config);
   ghostty_config_load_default_files(config);
   qhosttykde::loadManagedSettings(config);
   ghostty_config_load_cli_args(config);

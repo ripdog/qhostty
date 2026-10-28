@@ -45,6 +45,8 @@ qt_add_library(qhostty_kde STATIC
   ${QHOSTTY_KDE_DIR}/SettingsDialog.h
   ${QHOSTTY_KDE_DIR}/SettingsSchema.cpp
   ${QHOSTTY_KDE_DIR}/SettingsSchema.h
+  ${QHOSTTY_KDE_DIR}/ShortcutSettings.cpp
+  ${QHOSTTY_KDE_DIR}/ShortcutSettings.h
   ${QHOSTTY_KDE_DIR}/ShortcutHints.cpp
   ${QHOSTTY_KDE_DIR}/ShortcutHints.h
   ${QHOSTTY_KDE_DIR}/TabStrip.cpp

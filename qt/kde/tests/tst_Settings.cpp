@@ -2,13 +2,16 @@
 #include "ManagedSettings.h"
 #include "SettingsDialog.h"
 #include "SettingsSchema.h"
+#include "ShortcutSettings.h"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QDoubleSpinBox>
+#include <KKeySequenceWidget>
 #include <QFile>
 #include <QLineEdit>
 #include <QPushButton>
@@ -69,6 +72,12 @@ class SettingsTest : public QObject {
   void textExamplesAreAcceptedByTheCore();
   void managedFileOverridesTheUserConfig();
 
+  void kdeDefaultsShowTheTabStrip();
+  void keysSpelledForGhosttyReadBackTheSame();
+  void globalInsertForTheDropDown();
+  void changingAShortcutUnbindsTheOldKey();
+  void shortcutPageSavesToItsOwnFile();
+
   void applyWritesOnlyWhatChanged();
   void restoreDefaultsDropsTheKeys();
   void dialogStartsFromTheManagedFile();
@@ -86,6 +95,7 @@ void SettingsTest::initTestCase() {
 
 void SettingsTest::init() {
   QFile::remove(m_file);
+  QFile::remove(shortcutsPath());
 }
 
 void SettingsTest::managedFileKeepsHandWrittenLines() {
@@ -201,7 +211,8 @@ void SettingsTest::textExamplesAreAcceptedByTheCore() {
   // Every text setting in the dialog is covered by an example.
   for (const SettingsPage& page : settingsPages()) {
     for (const Setting& setting : page.settings) {
-      if (setting.kind != Setting::Kind::Text) {
+      if (setting.kind != Setting::Kind::Text &&
+          setting.kind != Setting::Kind::Font) {
         continue;
       }
       bool covered = false;
@@ -238,6 +249,128 @@ void SettingsTest::managedFileOverridesTheUserConfig() {
   QCOMPARE(slurp(user),
            QStringLiteral("font-size = 10\ncursor-style = block\n"));
   ghostty_config_free(config);
+}
+
+namespace {
+
+// A finalized configuration holding only keybind lines, as the dialog saves.
+ghostty_config_t configWith(const QStringList& lines) {
+  const QString path = QDir::temp().filePath(QStringLiteral("qhostty-keys.conf"));
+  spit(path, lines.join(QLatin1Char('\n')) + QLatin1Char('\n'));
+  ghostty_config_t config = configFrom(path);
+  QFile::remove(path);
+  return config;
+}
+
+}  // namespace
+
+void SettingsTest::kdeDefaultsShowTheTabStrip() {
+  Setting setting;
+  setting.key = QStringLiteral("window-show-tab-bar");
+  setting.read = Setting::Read::Enum;
+
+  ghostty_config_t config = ghostty_config_new();
+  loadKdeDefaults(config);
+  ghostty_config_finalize(config);
+  QCOMPARE(readSetting(config, setting).value_or(QString()),
+           QStringLiteral("always"));
+  ghostty_config_free(config);
+
+  // A later file still decides.
+  const QString user = m_dir.filePath(QStringLiteral("user.conf"));
+  spit(user, QStringLiteral("window-show-tab-bar = never\n"));
+  config = ghostty_config_new();
+  loadKdeDefaults(config);
+  ghostty_config_load_file(config, QFile::encodeName(user).constData());
+  ghostty_config_finalize(config);
+  QCOMPARE(readSetting(config, setting).value_or(QString()),
+           QStringLiteral("never"));
+  ghostty_config_free(config);
+}
+
+void SettingsTest::keysSpelledForGhosttyReadBackTheSame() {
+  const QList<QKeySequence> sequences = {
+      QKeySequence(Qt::Key_Insert),
+      QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_T),
+      QKeySequence(Qt::Key_F5),
+      QKeySequence(Qt::ALT | Qt::Key_Return),
+      QKeySequence(Qt::CTRL | Qt::Key_Tab),
+      QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab),
+      QKeySequence(Qt::META | Qt::Key_Left),
+      QKeySequence(Qt::CTRL | Qt::Key_PageUp),
+      QKeySequence(Qt::CTRL | Qt::Key_Comma),
+      QKeySequence(Qt::CTRL | Qt::Key_Period),
+      QKeySequence(Qt::CTRL | Qt::Key_Minus),
+      QKeySequence(Qt::CTRL | Qt::Key_Equal),
+      QKeySequence(Qt::CTRL | Qt::Key_Semicolon),
+      QKeySequence(Qt::CTRL | Qt::Key_Slash),
+      QKeySequence(Qt::CTRL | Qt::Key_BracketLeft),
+      QKeySequence(Qt::CTRL | Qt::Key_QuoteLeft),
+      QKeySequence(Qt::CTRL | Qt::Key_Space),
+      QKeySequence(Qt::CTRL | Qt::Key_Delete),
+      QKeySequence(Qt::CTRL | Qt::Key_5),
+  };
+  for (const QKeySequence& sequence : sequences) {
+    const QString trigger = triggerString(sequence);
+    QVERIFY2(!trigger.isEmpty(), qPrintable(sequence.toString()));
+    ghostty_config_t config =
+        configWith({QStringLiteral("keybind = %1=new_tab").arg(trigger)});
+    QVERIFY2(diagnostics(config).isEmpty(),
+             qPrintable(trigger + QStringLiteral(": ") +
+                        diagnostics(config).join(QStringLiteral("; "))));
+    QCOMPARE(currentShortcut(config, QStringLiteral("new_tab")).sequence,
+             sequence);
+    ghostty_config_free(config);
+  }
+
+  // A key the table does not name is spelled as the character itself.
+  QCOMPARE(triggerString(QKeySequence(Qt::CTRL | Qt::Key_Question)),
+           QStringLiteral("ctrl+?"));
+  QVERIFY(triggerString(QKeySequence()).isEmpty());
+}
+
+void SettingsTest::globalInsertForTheDropDown() {
+  const QString action = QStringLiteral("toggle_quick_terminal");
+  const QList<ShortcutEdit> edits = {
+      {action, {}, {QKeySequence(Qt::Key_Insert), true}}};
+  const QStringList lines = keybindLines(edits);
+  QCOMPARE(lines,
+           QStringList{QStringLiteral("keybind = global:insert=%1").arg(action)});
+
+  ghostty_config_t config = configWith(lines);
+  QVERIFY(diagnostics(config).isEmpty());
+  const Shortcut shortcut = currentShortcut(config, action);
+  QCOMPARE(shortcut.sequence, QKeySequence(Qt::Key_Insert));
+  QVERIFY(shortcut.global);
+  ghostty_config_free(config);
+}
+
+void SettingsTest::changingAShortcutUnbindsTheOldKey() {
+  ghostty_config_t base = configFrom({});
+  const Shortcut before = currentShortcut(base, QStringLiteral("new_tab"));
+  QVERIFY(!before.sequence.isEmpty());
+
+  const Shortcut moved{QKeySequence(Qt::ALT | Qt::Key_T), false};
+  const QStringList lines =
+      keybindLines({{QStringLiteral("new_tab"), before, moved}});
+  QCOMPARE(lines.size(), 2);
+  QVERIFY(lines.first().endsWith(QStringLiteral("=unbind")));
+
+  // On top of the defaults, as the real load order does.
+  const QString path = m_dir.filePath(QStringLiteral("moved.conf"));
+  spit(path, lines.join(QLatin1Char('\n')) + QLatin1Char('\n'));
+  ghostty_config_t config = ghostty_config_new();
+  ghostty_config_load_file(config, QFile::encodeName(path).constData());
+  ghostty_config_finalize(config);
+  QCOMPARE(currentShortcut(config, QStringLiteral("new_tab")).sequence,
+           moved.sequence);
+  QVERIFY(diagnostics(config).isEmpty());
+  ghostty_config_free(config);
+  ghostty_config_free(base);
+
+  // An unchanged row writes nothing, and no rows removes the file.
+  QVERIFY(keybindLines({{QStringLiteral("new_tab"), before, before}})
+              .isEmpty());
 }
 
 namespace {
@@ -368,6 +501,51 @@ void SettingsTest::dialogStartsFromTheManagedFile() {
   auto* position = harness.field<QComboBox>("quick-terminal-position");
   QCOMPARE(position->currentData().toString(), QStringLiteral("bottom"));
   QVERIFY(!harness.button(QDialogButtonBox::Apply)->isEnabled());
+}
+
+void SettingsTest::shortcutPageSavesToItsOwnFile() {
+  spit(m_file, QStringLiteral("font-size = 15\n"));
+  QStringList bindings;
+  DialogHarness harness(&bindings);
+  QVERIFY(harness.dialog != nullptr);
+
+  auto* key = harness.dialog->findChild<KKeySequenceWidget*>(
+      QStringLiteral("qhostty-kde-shortcut-toggle_quick_terminal"));
+  auto* global = harness.dialog->findChild<QCheckBox*>(
+      QStringLiteral("qhostty-kde-global-toggle_quick_terminal"));
+  QVERIFY(key != nullptr && global != nullptr);
+  QVERIFY(!global->isEnabled());
+
+  key->setKeySequence(QKeySequence(Qt::Key_Insert));
+  QVERIFY(global->isEnabled());
+  global->setChecked(true);
+  auto* apply = harness.button(QDialogButtonBox::Apply);
+  QVERIFY(apply->isEnabled());
+  apply->click();
+
+  QCOMPARE(bindings, QStringList{QStringLiteral("reload_config")});
+  QCOMPARE(slurp(shortcutsPath())
+               .contains(QStringLiteral(
+                   "keybind = global:insert=toggle_quick_terminal")),
+           true);
+  // The settings file is not touched by a shortcut change.
+  QCOMPARE(slurp(m_file), QStringLiteral("font-size = 15\n"));
+
+  // What was saved is what the window loads.
+  ghostty_config_t config = ghostty_config_new();
+  loadManagedSettings(config);
+  ghostty_config_finalize(config);
+  const Shortcut saved =
+      currentShortcut(config, QStringLiteral("toggle_quick_terminal"));
+  QCOMPARE(saved.sequence, QKeySequence(Qt::Key_Insert));
+  QVERIFY(saved.global);
+  ghostty_config_free(config);
+
+  // Defaults drops the override again.
+  harness.button(QDialogButtonBox::RestoreDefaults)->click();
+  QVERIFY(key->keySequence().isEmpty());
+  apply->click();
+  QVERIFY(!QFile::exists(shortcutsPath()));
 }
 
 int main(int argc, char** argv) {

@@ -117,11 +117,11 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Terminal: Set Encoding ▸ | not applicable | Ghostty is UTF-8 only. Omit. |
 | Terminal: Open File Manager | **done** | `KIO::OpenUrlJob` for `inode/directory` on the working directory. Disabled when the working directory is unknown. |
 | Terminal: Open Folder With ▸ | **done** | `KApplicationTrader` for `inode/directory` handlers, launched with `KIO::ApplicationLauncherJob`. "Other Application…" uses `KOpenWithDialog`. The list is built when the submenu opens. |
-| Main menu with Help section | **done** (`qt/kde/MainMenu.cpp`) | A button at the right end of the tab strip. `KHelpMenu` (KF6XmlGui) supplies What's This?, Report Bug…, About Qhostty and About KDE, from a `KAboutData` whose values match what `main.cpp` already sets. Report Bug goes to the fork's issue tracker, which needs updating when the fork is renamed. |
+| Main menu with Help section | **done** (`qt/kde/MainMenu.cpp`) | A button at the right end of the tab strip. `KHelpMenu` (KF6XmlGui) supplies Report Bug…, About Qhostty and About KDE (What's This? is left out: nothing in the application uses it), from a `KAboutData` whose values match what `main.cpp` already sets. Report Bug goes to the fork's issue tracker, which needs updating when the fork is renamed. |
 | Quick Options: Full Screen | **done** | Checkable; the check mark follows the window's state each time the menu opens. |
 | Quick Options: Keep open on focus loss | Ghostty has it (`quick-terminal-autohide`) | Checkable entry that edits the config (see below). |
 | Quick Options: Screen, Width, Height | Ghostty has config keys (`quick-terminal-screen`, `quick-terminal-size`) | Submenus of preset values writing to the config. |
-| Configure Keyboard Shortcuts… | no | `KShortcutsDialog` for Qhostty's own actions and `KGlobalAccel` for the global one. Ghostty keybinds are text lines today. A table editor for them is a separate piece of work. |
+| Configure Keyboard Shortcuts… | **done as a page of the settings dialog** | Ghostty keybinds are text lines, so the page edits them rather than using `KShortcutsDialog`, which edits `QAction`s. See "Shortcuts". |
 | Configure Notifications… | desktop notifications go out as plain notifications | `KNotification` with an `.notifyrc` file, so the Plasma notification settings page can configure Qhostty events (bell, command finished, desktop notification). |
 | Configure Qhostty… | **done** (`qt/kde/SettingsDialog.cpp`) | The graphical settings dialog described next, opened from the main menu with `KStandardAction::preferences`. |
 | Manage / Edit / Switch Profile | no concept in Ghostty | See "Profiles". |
@@ -150,14 +150,36 @@ widget kind, so adding an option is one entry.
 
 | Page | Options |
 | --- | --- |
-| Appearance | font family, font size, colour theme, background opacity, cursor style, padding |
+| Appearance | font family (with a picker of the installed monospaced fonts, `KFontChooser`), font size, colour theme, background opacity, cursor style, padding |
 | Terminal | shell command, starting directory, scrollback lines, copy on select, hide pointer while typing, confirm before closing, new tabs inherit the directory |
 | Window | show the tab bar (`always` gives the permanent strip of the reference), window decorations |
 | Drop-down | edge, size, screen, animation, hide on focus loss, keyboard focus |
 
-Still to come, with the steps that need them: **Shortcuts** (global toggle
-shortcut and a keybind table), **Notifications** (step 6) and **Profiles**
-(step 7).
+| Shortcuts | a key editor (`KKeySequenceWidget`) for the common actions, with a Global checkbox on each |
+
+Still to come, with the steps that need them: **Notifications** (step 6) and
+**Profiles** (step 7). A free-form keybind editor for actions not in the
+Shortcuts table is not planned.
+
+### Shortcuts
+
+Ghostty binds keys with `keybind = trigger=action` lines. The Shortcuts page
+shows the key bound to each listed action and lets the user record a new one.
+Pressing Insert, with Global ticked, for "Show or Hide the Drop-down
+Terminal" writes `keybind = global:insert=toggle_quick_terminal`, which the
+existing KGlobalAccel support registers with the desktop.
+
+- They are saved in `~/.config/qhostty/shortcuts.conf`, a file only the dialog
+  writes and replaces as a whole on each Apply, so it never needs to merge
+  with hand-written lines. It loads after `settings.conf`.
+- A row is written only if it differs from the configuration without this
+  file (the defaults, the user's files and `settings.conf`). Changing a
+  binding also writes `keybind = old=unbind`, so the old key stops working.
+- Defaults on this page means "no overrides": every row goes back to what
+  the configuration gives without the dialog's file.
+- Two actions on one key are refused on Apply, as are keys Ghostty has no
+  name for. The key spelling is checked by a test that loads each one into the
+  Ghostty core and reads the binding back.
 
 ### Where the settings are saved
 
@@ -300,8 +322,10 @@ Steps 1 to 4 need no change to the Ghostty core.
 - **The strip is hidden with one tab.** The window hides the tab bar for a
   single tab under the default `window-show-tab-bar = auto`, and the `+`
   button goes with it. `window-show-tab-bar = always` gives the always-visible
-  strip of the reference. The settings dialog offers it on the Window page.
-  Whether the KDE build should default to it is undecided.
+  strip of the reference. The KDE build defaults to `always`, since the main
+  menu lives on the strip (`loadKdeDefaults`, loaded before the user's files so
+  any of them can set `auto` or `never` again). The Window page still offers
+  all three.
 - **Drop-down versus normal window.** Qhostty has both a normal window and a
   quick terminal. The tab strip and menus are shared (see "Principles"). Whether
   the drop-down gets its own menu button or reuses the window's needs a

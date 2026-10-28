@@ -2,7 +2,10 @@
 
 #include "ManagedSettings.h"
 #include "SettingsSchema.h"
+#include "ShortcutSettings.h"
 
+#include <KFontChooser>
+#include <KKeySequenceWidget>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
@@ -14,10 +17,14 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QIcon>
 #include <QLineEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 namespace qhosttykde {
@@ -40,6 +47,7 @@ class SettingsDialog : public KPageDialog {
     ghostty_config_t config = context.config ? context.config() : nullptr;
     const ghostty_config_t defaults = ghostty_config_new();
     if (defaults != nullptr) {
+      loadKdeDefaults(defaults);
       ghostty_config_finalize(defaults);
     }
 
@@ -49,6 +57,7 @@ class SettingsDialog : public KPageDialog {
     if (defaults != nullptr) {
       ghostty_config_free(defaults);
     }
+    addShortcutsPage(config);
 
     connect(buttonBox(), &QDialogButtonBox::clicked, this,
             [this](QAbstractButton* button) {
@@ -63,15 +72,23 @@ class SettingsDialog : public KPageDialog {
                   break;
               }
             });
-    connect(this, &QDialog::accepted, this, [this]() { apply(); });
     updateButtons();
     resize(sizeHint().expandedTo(QSize(640, 420)));
   }
 
-  // Writes what changed to the settings file and reloads. Returns false if
-  // the file could not be written.
+  void accept() override {
+    if (apply()) {
+      KPageDialog::accept();
+    }
+  }
+
+  // Writes what changed to the settings files and reloads. Returns false if
+  // something could not be saved.
   bool apply() {
     bool changed = false;
+    if (!shortcutsValid()) {
+      return false;
+    }
     for (Field& field : m_fields) {
       const QString& key = field.setting.key;
       if (field.reset) {
@@ -93,13 +110,30 @@ class SettingsDialog : public KPageDialog {
       }
     }
 
-    if (changed) {
+    bool shortcutsChanged = false;
+    for (const ShortcutRow& row : m_shortcuts) {
+      shortcutsChanged = shortcutsChanged || shortcutOf(row) != row.initial;
+    }
+
+    if (changed || shortcutsChanged) {
       QString error;
-      if (!m_settings.save(&error)) {
+      if (changed && !m_settings.save(&error)) {
         KMessageBox::error(this,
                            i18n("The settings could not be saved to %1: %2",
                                 m_settings.path(), error));
         return false;
+      }
+      if (shortcutsChanged) {
+        QList<ShortcutEdit> edits;
+        for (const ShortcutRow& row : m_shortcuts) {
+          edits.append({row.action.action, row.base, shortcutOf(row)});
+        }
+        if (!saveShortcuts(keybindLines(edits), &error)) {
+          KMessageBox::error(
+              this, i18n("The shortcuts could not be saved to %1: %2",
+                         shortcutsPath(), error));
+          return false;
+        }
       }
       if (m_context.runBinding) {
         m_context.runBinding(QStringLiteral("reload_config"));
@@ -109,6 +143,9 @@ class SettingsDialog : public KPageDialog {
     for (Field& field : m_fields) {
       field.initial = valueOf(field);
       field.reset = false;
+    }
+    for (ShortcutRow& row : m_shortcuts) {
+      row.initial = shortcutOf(row);
     }
     updateButtons();
     return true;
@@ -125,6 +162,151 @@ class SettingsDialog : public KPageDialog {
     // The value Ghostty uses when nothing sets the option.
     QString fallback;
   };
+
+  struct ShortcutRow {
+    ShortcutAction action;
+    KKeySequenceWidget* key = nullptr;
+    QCheckBox* global = nullptr;
+    // What the configuration gives without the dialog's own shortcuts.
+    Shortcut base;
+    // What the row showed when it was last applied or loaded.
+    Shortcut initial;
+  };
+
+  static Shortcut shortcutOf(const ShortcutRow& row) {
+    return {row.key->keySequence(), row.global->isChecked()};
+  }
+
+  static void setShortcut(const ShortcutRow& row, const Shortcut& shortcut) {
+    const QSignalBlocker keyBlocker(row.key);
+    const QSignalBlocker globalBlocker(row.global);
+    row.key->setKeySequence(shortcut.sequence, KKeySequenceWidget::NoValidate);
+    row.global->setChecked(shortcut.global);
+    row.global->setEnabled(!shortcut.sequence.isEmpty());
+  }
+
+  void addShortcutsPage(ghostty_config_t config) {
+    auto* widget = new QWidget(this);
+    auto* column = new QVBoxLayout(widget);
+    column->setContentsMargins(0, 0, 0, 0);
+
+    auto* notice = new KMessageWidget(
+        i18n("A shortcut marked Global also works while another window has "
+             "focus. Shortcuts here are kept in their own file, and your "
+             "Ghostty config is never changed."),
+        widget);
+    notice->setMessageType(KMessageWidget::Information);
+    notice->setCloseButtonVisible(false);
+    notice->setWordWrap(true);
+    column->addWidget(notice);
+
+    auto* grid = new QGridLayout;
+    grid->setColumnStretch(1, 1);
+    grid->addWidget(new QLabel(i18n("Action")), 0, 0);
+    grid->addWidget(new QLabel(i18n("Shortcut")), 0, 1);
+    grid->addWidget(new QLabel(i18n("Global")), 0, 2);
+
+    // Without the dialog's own file, so a row can tell what it changed.
+    ghostty_config_t base = baseConfig();
+    int line = 1;
+    for (const ShortcutAction& action : shortcutActions()) {
+      ShortcutRow row;
+      row.action = action;
+      row.key = new KKeySequenceWidget;
+      row.key->setObjectName(QStringLiteral("qhostty-kde-shortcut-") +
+                             action.action);
+      row.key->setCheckForConflictsAgainst(KKeySequenceWidget::None);
+      row.key->setMultiKeyShortcutsAllowed(false);
+      row.key->setPatterns(KKeySequenceRecorder::Key |
+                           KKeySequenceRecorder::ModifierAndKey);
+      row.key->setClearButtonShown(true);
+      row.global = new QCheckBox;
+      row.global->setObjectName(QStringLiteral("qhostty-kde-global-") +
+                                action.action);
+      row.global->setToolTip(
+          i18n("Works while another window has focus"));
+
+      auto* label = new QLabel(action.label);
+      auto* icon = new QLabel;
+      icon->setPixmap(QIcon::fromTheme(action.icon).pixmap(16, 16));
+      auto* name = new QHBoxLayout;
+      name->addWidget(icon);
+      name->addWidget(label, 1);
+      grid->addLayout(name, line, 0);
+      grid->addWidget(row.key, line, 1);
+      grid->addWidget(row.global, line, 2, Qt::AlignCenter);
+      ++line;
+
+      row.base = currentShortcut(base, action.action);
+      setShortcut(row, currentShortcut(config, action.action));
+      row.initial = shortcutOf(row);
+
+      auto changed = [this, key = row.key]() {
+        for (const ShortcutRow& other : m_shortcuts) {
+          if (other.key == key) {
+            other.global->setEnabled(!key->keySequence().isEmpty());
+          }
+        }
+        updateButtons();
+      };
+      connect(row.key, &KKeySequenceWidget::keySequenceChanged, this,
+              changed);
+      connect(row.global, &QCheckBox::toggled, this, changed);
+      m_shortcuts.append(row);
+    }
+    if (base != nullptr) {
+      ghostty_config_free(base);
+    }
+
+    auto* scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto* inner = new QWidget;
+    auto* innerColumn = new QVBoxLayout(inner);
+    innerColumn->setContentsMargins(0, 0, 0, 0);
+    innerColumn->addLayout(grid);
+    innerColumn->addStretch();
+    scroll->setWidget(inner);
+    column->addWidget(scroll, 1);
+
+    auto* item = new KPageWidgetItem(widget, i18n("Shortcuts"));
+    item->setHeader(i18n("Shortcuts"));
+    item->setIcon(QIcon::fromTheme(QStringLiteral("preferences-desktop-keyboard")));
+    addPage(item);
+  }
+
+  // Two actions on one key would leave one of them unreachable. Only rows
+  // the user changed are checked: what the configuration already does is not
+  // this dialog's to refuse.
+  bool shortcutsValid() {
+    for (qsizetype first = 0; first < m_shortcuts.size(); ++first) {
+      const ShortcutRow& row = m_shortcuts[first];
+      const QKeySequence sequence = row.key->keySequence();
+      const bool edited = shortcutOf(row) != row.initial;
+      if (sequence.isEmpty()) {
+        continue;
+      }
+      if (edited && triggerString(sequence).isEmpty()) {
+        KMessageBox::error(
+            this, i18n("Ghostty has no name for the key in %1.",
+                       sequence.toString(QKeySequence::NativeText)));
+        return false;
+      }
+      for (qsizetype second = first + 1; second < m_shortcuts.size();
+           ++second) {
+        const ShortcutRow& other = m_shortcuts[second];
+        if (other.key->keySequence() == sequence &&
+            (edited || shortcutOf(other) != other.initial)) {
+          KMessageBox::error(
+              this, i18n("%1 is used for both %2 and %3.",
+                         sequence.toString(QKeySequence::NativeText),
+                         row.action.label, other.action.label));
+          return false;
+        }
+      }
+    }
+    return true;
+  }
 
   void addSettingsPage(const SettingsPage& page,
                        ghostty_config_t config,
@@ -154,7 +336,9 @@ class SettingsDialog : public KPageDialog {
                                   setting.key);
       form->addRow(setting.kind == Setting::Kind::Bool ? QString()
                                                        : setting.label,
-                   field.widget);
+                   setting.kind == Setting::Kind::Font
+                       ? withFontButton(static_cast<QLineEdit*>(field.widget))
+                       : field.widget);
       field.widget->setToolTip(setting.tooltip);
 
       field.fallback = readSetting(defaults, setting).value_or(QString());
@@ -181,6 +365,48 @@ class SettingsDialog : public KPageDialog {
     addPage(item);
   }
 
+  // The text field with a button that lists the installed monospaced fonts.
+  QWidget* withFontButton(QLineEdit* edit) {
+    auto* row = new QWidget;
+    auto* layout = new QHBoxLayout(row);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(edit, 1);
+    auto* choose = new QPushButton(QIcon::fromTheme(QStringLiteral("font")),
+                                   i18n("Choose…"));
+    choose->setObjectName(QStringLiteral("qhostty-kde-choose-font"));
+    layout->addWidget(choose);
+    connect(choose, &QPushButton::clicked, this, [this, edit]() {
+      if (const QString family = chooseFontFamily(edit->text());
+          !family.isEmpty()) {
+        edit->setText(family);
+        emit edit->textEdited(family);
+      }
+    });
+    return row;
+  }
+
+  // Terminals want fixed-width fonts, so those are all the list shows.
+  QString chooseFontFamily(const QString& current) {
+    QDialog picker(this);
+    picker.setWindowTitle(i18n("Select Font"));
+    auto* layout = new QVBoxLayout(&picker);
+    auto* chooser = new KFontChooser(KFontChooser::FixedFontsOnly, &picker);
+    // Only the family is saved; the size has its own setting.
+    chooser->enableColumn(KFontChooser::StyleList | KFontChooser::SizeList,
+                          false);
+    if (!current.isEmpty()) {
+      chooser->setFont(QFont(current), true);
+    }
+    layout->addWidget(chooser);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok |
+                                         QDialogButtonBox::Cancel);
+    connect(buttons, &QDialogButtonBox::accepted, &picker, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &picker, &QDialog::reject);
+    layout->addWidget(buttons);
+    return picker.exec() == QDialog::Accepted ? chooser->font().family()
+                                              : QString();
+  }
+
   static QWidget* makeWidget(const Setting& setting) {
     switch (setting.kind) {
       case Setting::Kind::Bool:
@@ -200,6 +426,7 @@ class SettingsDialog : public KPageDialog {
         spin->setSuffix(setting.suffix);
         return spin;
       }
+      case Setting::Kind::Font:
       case Setting::Kind::Text: {
         auto* edit = new QLineEdit;
         edit->setPlaceholderText(setting.placeholder);
@@ -269,6 +496,10 @@ class SettingsDialog : public KPageDialog {
       setValue(field, field.fallback);
       field.reset = true;
     }
+    // Without overrides, shortcuts are whatever the configuration gives.
+    for (const ShortcutRow& row : m_shortcuts) {
+      setShortcut(row, row.base);
+    }
     updateButtons();
   }
 
@@ -281,6 +512,9 @@ class SettingsDialog : public KPageDialog {
         break;
       }
     }
+    for (const ShortcutRow& row : m_shortcuts) {
+      modified = modified || shortcutOf(row) != row.initial;
+    }
     if (QPushButton* button = buttonBox()->button(QDialogButtonBox::Apply)) {
       button->setEnabled(modified);
     }
@@ -289,6 +523,7 @@ class SettingsDialog : public KPageDialog {
   TabStripContext m_context;
   ManagedSettings m_settings;
   QList<Field> m_fields;
+  QList<ShortcutRow> m_shortcuts;
 };
 
 }  // namespace

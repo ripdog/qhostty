@@ -13,6 +13,7 @@
 #include <QIcon>
 #include <QKeySequence>
 #include <QMenu>
+#include <QSizePolicy>
 #include <QToolButton>
 #include <QToolTip>
 
@@ -108,6 +109,13 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
   // The menu indicator would double up with the icon.
   mainMenu->setStyleSheet(
       QStringLiteral("QToolButton::menu-indicator { image: none; }"));
+
+  // The strip is as tall as the tab bar, and the buttons fill it. Their own
+  // size hint would make it taller than the tab bar and let them overhang.
+  for (QToolButton* button : {newTab, mainMenu}) {
+    button->setFixedWidth(button->sizeHint().width());
+    button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
+  }
 
   layout->addWidget(newTab);
   tabBar->setParent(strip);

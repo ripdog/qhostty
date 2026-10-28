@@ -69,8 +69,8 @@ QMenu* createMainMenu(QWidget* parent, const TabStripContext& context) {
   auto* help = new KHelpMenu(parent, KAboutData::applicationData());
   help->menu();
   for (const KHelpMenu::MenuId id :
-       {KHelpMenu::menuWhatsThis, KHelpMenu::menuReportBug,
-        KHelpMenu::menuAboutApp, KHelpMenu::menuAboutKDE}) {
+       {KHelpMenu::menuReportBug, KHelpMenu::menuAboutApp,
+        KHelpMenu::menuAboutKDE}) {
     if (QAction* action = help->action(id)) {
       menu->addAction(action);
     }

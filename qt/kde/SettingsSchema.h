@@ -12,7 +12,8 @@ namespace qhosttykde {
 // One Ghostty option the settings dialog edits. The dialog is generated from
 // these, so adding an option is a table entry.
 struct Setting {
-  enum class Kind { Bool, Choice, Real, Text };
+  // Font is Text with a button that picks an installed monospaced family.
+  enum class Kind { Bool, Choice, Real, Text, Font };
   // How ghostty_config_get reports the option. Options it cannot report
   // (free-form text, structs) are None and start blank.
   enum class Read { None, Bool, Float, Double, Enum };

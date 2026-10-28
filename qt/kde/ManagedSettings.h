@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ghostty.h>
+
 #include <QString>
 #include <QStringList>
 
@@ -33,5 +35,8 @@ class ManagedSettings {
   QString m_path;
   QStringList m_lines;
 };
+
+// Loads the settings file into a configuration, if there is one.
+void loadSettingsFile(ghostty_config_t config);
 
 }  // namespace qhosttykde

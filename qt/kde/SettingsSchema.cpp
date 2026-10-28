@@ -47,6 +47,15 @@ Setting text(const char* key,
   return setting;
 }
 
+Setting font(const char* key,
+             const QString& label,
+             const QString& tip,
+             const QString& placeholder) {
+  Setting setting = text(key, label, tip, placeholder);
+  setting.kind = Setting::Kind::Font;
+  return setting;
+}
+
 Setting real(const char* key,
              const QString& label,
              const QString& tip,
@@ -80,7 +89,7 @@ QList<SettingsPage> settingsPages() {
        QStringLiteral("preferences-desktop-theme"),
        i18n("Appearance"),
        {
-           text("font-family", i18n("Font family:"),
+           font("font-family", i18n("Font family:"),
                 i18n("The font used in the terminal. Leave empty to use the "
                      "default or the value from your Ghostty config."),
                 i18n("Inherited")),

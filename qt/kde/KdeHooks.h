@@ -48,6 +48,10 @@ struct TabMenuContext {
 };
 
 #ifdef QHOSTTY_KDE
+// Loads the defaults Qhostty-KDE prefers over Ghostty's own. Call before the
+// user's files, so any of them can still change what it sets.
+void loadKdeDefaults(ghostty_config_t config);
+
 // Loads the settings dialog's saved settings into a configuration that is
 // being built. Call after the user's own files, so the dialog's choices win,
 // and before command line arguments, which still win over both.
@@ -78,6 +82,7 @@ inline constexpr const char* preventClosingProperty =
     "qhostty-kde-prevent-closing";
 void allowClose(QWidget* tab);
 #else
+inline void loadKdeDefaults(ghostty_config_t) {}
 inline void loadManagedSettings(ghostty_config_t) {}
 inline void decorateContextMenu(QMenu*, ContextMenuContext) {}
 inline QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext) {
