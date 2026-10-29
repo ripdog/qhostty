@@ -159,12 +159,12 @@ void TabStripTest::mainMenuHasHelpQuickOptionsAndSettings() {
   }
   // KHelpMenu supplies the first three; their wording is KDE's.
   QVERIFY2(titles.size() == 14, qPrintable(titles.join(QLatin1Char('|'))));
-  QVERIFY(titles.at(1).contains(QStringLiteral("About Qhostty")));
+  QVERIFY(titles.at(1).contains(QStringLiteral("About Obake")));
   QVERIFY(titles.at(2).contains(QStringLiteral("About KDE")));
   QCOMPARE(titles.mid(3),
            QStringList({"Quick Options", "Full Screen Mode",
                         "Command Palette", "Settings",
-                        "Configure Qhostty…", "Configure Notifications…",
+                        "Configure Obake…", "Configure Notifications…",
                         "Manage Profiles…", "Open Configuration File", "Reload Configuration",
                         "-", "Quit"}));
 }

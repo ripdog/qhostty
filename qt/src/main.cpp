@@ -37,28 +37,28 @@ int main(int argc, char** argv) {
   QSurfaceFormat::setDefaultFormat(format);
 
   QApplication application(argc, argv);
-  QCoreApplication::setApplicationName(QStringLiteral("qhostty"));
-  QGuiApplication::setApplicationDisplayName(QStringLiteral("Qhostty"));
+  QCoreApplication::setApplicationName(QStringLiteral("obake"));
+  QGuiApplication::setApplicationDisplayName(QStringLiteral("Obake"));
   QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
-  QCoreApplication::setOrganizationName(QStringLiteral("angristan"));
+  QCoreApplication::setOrganizationName(QStringLiteral("ripdog"));
   QCoreApplication::setOrganizationDomain(
-      QStringLiteral("angristan.github.io"));
+      QStringLiteral("ripdog.github.io"));
   QApplication::setDesktopFileName(
-      QStringLiteral("io.github.angristan.qhostty"));
+      QStringLiteral("io.github.ripdog.obake"));
   QIcon bundledIcon;
   for (const int size : {16, 32, 64, 128, 256, 512}) {
     bundledIcon.addFile(QStringLiteral(":/icons/ghostty-%1.png").arg(size),
                         QSize(size, size));
   }
   QApplication::setWindowIcon(QIcon::fromTheme(
-      QStringLiteral("io.github.angristan.qhostty"), bundledIcon));
+      QStringLiteral("io.github.ripdog.obake"), bundledIcon));
 
   QString runtimeDirectory =
       QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
   if (runtimeDirectory.isEmpty()) {
     runtimeDirectory = QDir::tempPath();
   }
-  QByteArray endpointIdentity("io.github.angristan.qhostty.v1");
+  QByteArray endpointIdentity("io.github.ripdog.obake.v1");
 #if defined(Q_OS_LINUX)
   endpointIdentity += ':' + QByteArray::number(geteuid());
 #endif
@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
           .toHex()
           .left(24);
   SingleInstance instance(QDir(runtimeDirectory)
-                              .filePath(QStringLiteral("qhostty-") +
+                              .filePath(QStringLiteral("obake-") +
                                         QString::fromLatin1(endpointHash)));
   const SingleInstance::StartResult instanceResult =
       instance.start(application.arguments(), QDir::currentPath());
@@ -78,7 +78,7 @@ int main(int argc, char** argv) {
     return EXIT_SUCCESS;
   }
   if (instanceResult == SingleInstance::StartResult::Failed) {
-    qCritical().noquote() << "Unable to start Qhostty:"
+    qCritical().noquote() << "Unable to start Obake:"
                           << instance.errorString();
     return EXIT_FAILURE;
   }

@@ -31,7 +31,7 @@ MainWindow::MainWindow(GhosttyApp* app,
       m_role(role) {
   setAttribute(Qt::WA_DeleteOnClose, true);
   setObjectName(QStringLiteral("qhostty-window"));
-  setWindowTitle(QStringLiteral("Qhostty"));
+  setWindowTitle(QStringLiteral("Obake"));
 
   m_tabBar->setObjectName(QStringLiteral("qhostty-tabs"));
   m_tabBar->setDocumentMode(true);

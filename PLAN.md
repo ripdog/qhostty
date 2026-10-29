@@ -1,10 +1,10 @@
-# Qhostty implementation plan
+# Obake implementation plan
 
 ## Goal
 
 Build a native Qt 6 frontend for Ghostty on Linux, with KDE Plasma as the primary desktop.
 
-Qhostty will reuse Ghostty's terminal core, configuration, PTY handling, font system, and OpenGL renderer. It will replace the GTK and libadwaita application frontend with Qt.
+Obake will reuse Ghostty's terminal core, configuration, PTY handling, font system, and OpenGL renderer. It will replace the GTK and libadwaita application frontend with Qt.
 
 ## Constraints
 
@@ -39,7 +39,7 @@ Ghostty's renderer owns its OpenGL context and render thread. It exports each fi
 
 - Add a Qt 6 and CMake application in `qt/`.
 - Link the Qt application to the Ghostty library built by Zig.
-- Add the `qhostty` binary and `io.github.angristan.qhostty` application ID.
+- Add the `qhostty` binary and `io.github.ripdog.obake` application ID.
 - Add a repeatable local build command.
 - Add a basic CI build for Linux.
 
@@ -72,7 +72,7 @@ The original bridge made Qt's OpenGL context current and had Ghostty draw into t
 - Support the standard and primary-selection clipboards.
 - Report focus, visibility, DPI, size, cursor position, and color scheme changes.
 
-**Complete when:** one Qhostty terminal is suitable for normal shell and editor use on Plasma Wayland.
+**Complete when:** one Obake terminal is suitable for normal shell and editor use on Plasma Wayland.
 
 ## Milestone 3: Windows and native tabs (complete)
 
@@ -105,7 +105,7 @@ The original bridge made Qt's OpenGL context current and had Ghostty draw into t
 - Integrate the quick terminal and global shortcuts with KDE where possible.
 - Verify native decorations on Plasma Wayland and X11.
 
-**Complete when:** Qhostty installs and behaves like a normal KDE application.
+**Complete when:** Obake installs and behaves like a normal KDE application.
 
 ## Milestone 6: Parity and release hardening (feature-complete)
 
@@ -117,19 +117,19 @@ The original bridge made Qt's OpenGL context current and had Ghostty draw into t
 - Add an Arch package and release artifacts.
 - Document supported and deferred Ghostty features.
 
-**Complete when:** Qhostty is reliable enough to replace Ghostty for daily use.
+**Complete when:** Obake is reliable enough to replace Ghostty for daily use.
 
 ## Milestone 7: KDE interface (in progress, fork-only)
 
-Make Qhostty-KDE feel like a KDE application, with Konsole's menus as the reference (Yakuake supplied the screenshots): more icons and colour, a graphical settings dialog, more one- and two-click actions, and deeper KDE integration. The design, the feature map and open questions are in [docs/yakuake-ui.md](docs/yakuake-ui.md).
+Make Obake feel like a KDE application, with Konsole's menus as the reference (Yakuake supplied the screenshots): more icons and colour, a graphical settings dialog, more one- and two-click actions, and deeper KDE integration. The design, the feature map and open questions are in [docs/yakuake-ui.md](docs/yakuake-ui.md).
 
 Steps, in order:
 
 1. Icons and shortcut hints in the terminal context menu. *Done.*
 2. Terminal context menu to match the reference: Find, Scrollback, Read-Only, Allow Mouse Tracking, Open File Manager, Open Folder With. *Done, including Allow Mouse Tracking, which needed a small core action.*
 3. Tab strip: `+` button, close buttons, tab context menu, Prevent Closing. *Done.*
-4. Main menu with KDE's Help menu, Quick Options, and Settings entries. *Done, including Configure Qhostty… and Configure Notifications….*
-5. Graphical settings dialog, saved to a Qhostty-managed config file that never rewrites the user's hand-written Ghostty config. *Done for the Appearance, Terminal, Window and Drop-down pages; Shortcuts is done; Profiles is done. Notification settings live in Plasma's own page.*
+4. Main menu with KDE's Help menu, Quick Options, and Settings entries. *Done, including Configure Obake… and Configure Notifications….*
+5. Graphical settings dialog, saved to a Obake-managed config file that never rewrites the user's hand-written Ghostty config. *Done for the Appearance, Terminal, Window and Drop-down pages; Shortcuts is done; Profiles is done. Notification settings live in Plasma's own page.*
 6. Notifications through `KNotification`, configurable from Plasma's notification settings. *Done.*
 7. Profiles. *Done: profile files layered over the settings, a Profiles settings page and editor, Switch/Edit Profile on the context menu, profile choice on the `+` button.*
 8. Activity and silence monitoring. *Done: a small core action, `output_activity`, reports output; the rest is in `qt/kde/TabMonitor.cpp`.*
@@ -159,9 +159,9 @@ Still needs broader hardware coverage:
 - Keep `upstream` pointed at `ghostty-org/ghostty`.
 - Keep Qt code under `qt/`.
 - Keep shared-core patches limited to the embedded API and build integration. Do not patch the renderer. Adopt upstream's hand-off design instead.
-- Sync by merging `upstream/main` on a branch. Keep the merge commit to conflict resolution only and put Qhostty changes in separate commits. See [docs/upstream-sync.md](docs/upstream-sync.md).
+- Sync by merging `upstream/main` on a branch. Keep the merge commit to conflict resolution only and put Obake changes in separate commits. See [docs/upstream-sync.md](docs/upstream-sync.md).
 - Follow upstream's `minimum_zig_version`.
-- Pin each Qhostty release to a known Ghostty revision.
+- Pin each Obake release to a known Ghostty revision.
 
 ## Initial release scope
 

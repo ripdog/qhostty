@@ -18,12 +18,12 @@ void SingleInstanceTest::forwardsActivationRequests() {
   const QString name = QStringLiteral("qhostty-test-") +
                        QUuid::createUuid().toString(QUuid::WithoutBraces);
   SingleInstance primary(name);
-  QCOMPARE(primary.start({QStringLiteral("qhostty")}, QStringLiteral("/tmp")),
+  QCOMPARE(primary.start({QStringLiteral("obake")}, QStringLiteral("/tmp")),
            SingleInstance::StartResult::Primary);
   QVERIFY(primary.isPrimary());
 
   QSignalSpy activations(&primary, &SingleInstance::activationRequested);
-  const QStringList arguments{QStringLiteral("qhostty"),
+  const QStringList arguments{QStringLiteral("obake"),
                               QStringLiteral("--working-directory=/var"),
                               QStringLiteral("-e"), QStringLiteral("printf"),
                               QStringLiteral("hello world")};

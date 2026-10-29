@@ -1,7 +1,7 @@
 [Global]
-IconName=io.github.angristan.qhostty
-DesktopEntry=io.github.angristan.qhostty
-Comment=Qhostty
+IconName=io.github.ripdog.obake
+DesktopEntry=io.github.ripdog.obake
+Comment=Obake
 
 [Event/Bell]
 Name=Bell

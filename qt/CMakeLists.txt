@@ -77,9 +77,9 @@ qt_add_executable(qhostty
 target_compile_options(qhostty PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(qhostty PRIVATE qhostty_frontend)
 set_target_properties(qhostty PROPERTIES
-  OUTPUT_NAME qhostty
+  OUTPUT_NAME obake
   BUILD_RPATH "${GHOSTTY_PREFIX}/lib"
-  INSTALL_RPATH "$ORIGIN/../lib/qhostty"
+  INSTALL_RPATH "$ORIGIN/../lib/obake"
 )
 
 include(CTest)
@@ -163,11 +163,11 @@ if(BUILD_TESTING)
 endif()
 
 include(GNUInstallDirs)
-set(QHOSTTY_APP_ID "io.github.angristan.qhostty")
+set(QHOSTTY_APP_ID "io.github.ripdog.obake")
 
 install(TARGETS qhostty RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(FILES "${GHOSTTY_SHARED}"
-  DESTINATION "${CMAKE_INSTALL_LIBDIR}/qhostty"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/obake"
   RENAME "libghostty.so"
 )
 install(FILES resources/linux/${QHOSTTY_APP_ID}.desktop

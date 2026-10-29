@@ -52,7 +52,7 @@ QString ManagedSettings::defaultPath() {
     return QString::fromLocal8Bit(override);
   }
   return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
-         QStringLiteral("/qhostty/settings.conf");
+         QStringLiteral("/obake/settings.conf");
 }
 
 ManagedSettings::ManagedSettings(QString path) : m_path(std::move(path)) {}
@@ -129,7 +129,7 @@ bool ManagedSettings::save(QString* error) const {
   if (!info.exists()) {
     lines.prepend(QString());
     lines.prepend(QStringLiteral(
-        "# Saved by the Qhostty settings dialog. These settings override the "
+        "# Saved by the Obake settings dialog. These settings override the "
         "same keys in your Ghostty config."));
   }
 
@@ -191,7 +191,42 @@ QByteArray kdeDefaultsText() {
          QByteArray::number(wheelLines) + "\n";
 }
 
+namespace {
+
+void copyTree(const QDir& from, const QDir& to) {
+  QDir().mkpath(to.absolutePath());
+  const QFileInfoList entries =
+      from.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
+  for (const QFileInfo& entry : entries) {
+    const QString target = to.filePath(entry.fileName());
+    if (entry.isDir()) {
+      copyTree(QDir(entry.absoluteFilePath()), QDir(target));
+    } else {
+      QFile::copy(entry.absoluteFilePath(), target);
+    }
+  }
+}
+
+}  // namespace
+
+void migrateLegacyConfig() {
+  // The application was called Qhostty and kept its files in a directory of
+  // that name. Copy them once, and leave the old ones where they are.
+  if (!qgetenv("QHOSTTY_SETTINGS_FILE").isEmpty()) {
+    return;
+  }
+  const QDir config(QStandardPaths::writableLocation(
+      QStandardPaths::GenericConfigLocation));
+  const QDir old(config.filePath(QStringLiteral("qhostty")));
+  if (old.exists() && !QFileInfo::exists(config.filePath(QStringLiteral("obake")))) {
+    copyTree(old, QDir(config.filePath(QStringLiteral("obake"))));
+  }
+}
+
 void loadKdeDefaults(ghostty_config_t config) {
+  // Every configuration load starts here, before the files are read.
+  static const bool migrated = (migrateLegacyConfig(), true);
+  Q_UNUSED(migrated);
   QTemporaryFile file;
   if (!file.open()) {
     return;

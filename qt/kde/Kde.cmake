@@ -1,4 +1,4 @@
-# KDE Frameworks integration. Everything Qhostty-KDE adds on top of the
+# KDE Frameworks integration. Everything Obake adds on top of the
 # shared frontend lives in this directory so that syncing the rest of the
 # tree stays cheap. Without QHOSTTY_KDE the frontend builds as before.
 #
@@ -69,7 +69,7 @@ add_dependencies(qhostty_kde qhostty_libghostty)
 target_include_directories(qhostty_kde PUBLIC "${QHOSTTY_KDE_DIR}")
 target_compile_features(qhostty_kde PUBLIC cxx_std_20)
 target_compile_definitions(qhostty_kde PUBLIC QHOSTTY_KDE=1)
-target_compile_definitions(qhostty_kde PRIVATE TRANSLATION_DOMAIN="qhostty")
+target_compile_definitions(qhostty_kde PRIVATE TRANSLATION_DOMAIN="obake")
 target_compile_options(qhostty_kde PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(qhostty_kde PUBLIC
   Ghostty::Core
@@ -91,7 +91,7 @@ target_link_libraries(qhostty_kde PUBLIC
 
 # Plasma finds the application's events on its notification settings page
 # through this file.
-install(FILES ${QHOSTTY_KDE_DIR}/qhostty.notifyrc
+install(FILES ${QHOSTTY_KDE_DIR}/obake.notifyrc
   DESTINATION "${CMAKE_INSTALL_DATADIR}/knotifications6")
 
 if(BUILD_TESTING)
@@ -143,7 +143,7 @@ if(BUILD_TESTING)
   target_compile_options(qhostty_kde_notifications_test PRIVATE
     -Wall -Wextra -Wpedantic)
   target_compile_definitions(qhostty_kde_notifications_test PRIVATE
-    QHOSTTY_NOTIFYRC="${QHOSTTY_KDE_DIR}/qhostty.notifyrc")
+    QHOSTTY_NOTIFYRC="${QHOSTTY_KDE_DIR}/obake.notifyrc")
   target_link_libraries(qhostty_kde_notifications_test PRIVATE
     qhostty_kde Qt6::Test)
   set_target_properties(qhostty_kde_notifications_test PROPERTIES

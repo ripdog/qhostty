@@ -1,6 +1,6 @@
-# Qhostty
+# Obake
 
-Qhostty is an experimental native Qt 6 frontend for the [Ghostty](https://ghostty.org/) terminal core. It targets KDE Plasma on Linux and does not use GTK or libadwaita at runtime.
+Obake is a KDE-focused fork of [Qhostty](https://github.com/angristan/qhostty), an experimental native Qt 6 frontend for the [Ghostty](https://ghostty.org/) terminal core. It targets KDE Plasma on Linux and does not use GTK or libadwaita at runtime. On top of Qhostty it adds a Konsole-style interface using KDE Frameworks: a main menu, tab and context menus, a settings dialog, profiles, activity and silence monitoring, KDE notifications, and a tray icon. See [docs/yakuake-ui.md](docs/yakuake-ui.md).
 
 ## GTK vs Qt on KDE Plasma
 
@@ -9,15 +9,15 @@ The terminal configuration and content are the same. Only the Linux frontend cha
 <table>
   <tr>
     <th>Ghostty · GTK</th>
-    <th>Qhostty · Qt 6</th>
+    <th>Obake · Qt 6</th>
   </tr>
   <tr>
     <td><a href="docs/screenshots/ghostty-gtk.png"><img src="docs/screenshots/ghostty-gtk.png" alt="Ghostty GTK frontend on KDE Plasma"></a></td>
-    <td><a href="docs/screenshots/qhostty-qt.png"><img src="docs/screenshots/qhostty-qt.png" alt="Qhostty Qt 6 frontend on KDE Plasma"></a></td>
+    <td><a href="docs/screenshots/obake-qt.png"><img src="docs/screenshots/obake-qt.png" alt="Obake Qt 6 frontend on KDE Plasma"></a></td>
   </tr>
 </table>
 
-Qhostty currently provides:
+Obake currently provides:
 
 - Ghostty terminal, PTY, font, configuration, and OpenGL rendering
 - Native Qt windows, detachable tabs, nested splits, search, and title UI
@@ -34,9 +34,9 @@ Qhostty currently provides:
 
 GTK4 becomes Qt 6 Widgets: `QOpenGLWidget` for the terminal surface (it paints frames that Ghostty's renderer exports, see [docs/frame-presentation.md](docs/frame-presentation.md)), `QSplitter` for splits, `QTabBar` for tabs, `QMessageBox` for dialogs.
 
-libadwaita is dropped rather than reimplemented. Its widgets become plain Qt ones, and its styling role falls to the desktop's own Qt style, which is Breeze under Plasma. That is why Qhostty looks native on KDE without depending on anything from KDE.
+libadwaita is dropped rather than reimplemented. Its widgets become plain Qt ones, and its styling role falls to the desktop's own Qt style, which is Breeze under Plasma. That is why the terminal itself looks native on KDE; the KDE Frameworks add menus, settings and notifications on top (see below).
 
-The optional KDE Frameworks packages cover only what Qt has no portable API for: quick-terminal placement and layering (LayerShellQt), the quick-terminal slide effect and X11 window state (KF6WindowSystem), and global shortcuts (KF6GlobalAccel). Kirigami is not used.
+The KDE Frameworks packages (`-DQHOSTTY_KDE=ON`, the default) provide the interface in `qt/kde/`. The optional ones cover what Qt has no portable API for: quick-terminal placement and layering (LayerShellQt), the quick-terminal slide effect and X11 window state (KF6WindowSystem), and global shortcuts (KF6GlobalAccel). Kirigami is not used.
 
 ## Build
 
@@ -49,8 +49,8 @@ cmake -S qt -B build/qt -G Ninja \
   -DCMAKE_BUILD_TYPE=Debug \
   -DBUILD_TESTING=ON
 cmake --build build/qt --parallel
-build/qt/qhostty +version
-build/qt/qhostty
+build/qt/obake +version
+build/qt/obake
 ```
 
 For a portable release build:
@@ -69,13 +69,13 @@ Install into a staging directory:
 DESTDIR="$PWD/pkgroot" cmake --install build/qt-release --prefix /usr
 ```
 
-The installed executable uses a private `libghostty.so` under `lib/qhostty`.
+The installed executable uses a private `libghostty.so` under `lib/obake`.
 
 ## Validation
 
 ```sh
 ctest --test-dir build/qt --output-on-failure
-! ldd build/qt/qhostty | grep -E 'libgtk|libadwaita'
+! ldd build/qt/obake | grep -E 'libgtk|libadwaita'
 ```
 
 A Plasma Wayland smoke test must cover shell rendering, keyboard shortcuts, IME preedit and commit, selection, both clipboards, mouse-reporting applications, scrolling, tabs, nested splits, window creation, configuration reload, 100% and fractional scaling, and clean shutdown.
@@ -83,7 +83,7 @@ A Plasma Wayland smoke test must cover shell rendering, keyboard shortcuts, IME 
 ## Platform limits
 
 - Plasma Wayland is the primary target. Plasma X11 receives build and startup smoke coverage.
-- Exact Wayland quick-terminal placement and layering require LayerShellQt. Without it, Qhostty uses a normal frameless tool window because Wayland clients cannot choose their own global position.
+- Exact Wayland quick-terminal placement and layering require LayerShellQt. Without it, Obake uses a normal frameless tool window because Wayland clients cannot choose their own global position.
 - Global shortcuts require KF6GlobalAccel and Plasma approval. Other desktops need their own shortcut integration.
 - Single-instance forwarding supports working directory, title, font size, command, initial input, wait behavior, and `-e` command arguments. Arbitrary per-window Ghostty CLI configuration is not replayed in the running process.
 - Secure keyboard entry has no reliable Linux equivalent. Structural undo/redo, background-only opacity toggling, and built-in update checks are reported as unsupported and omitted from the command palette.
@@ -91,4 +91,4 @@ A Plasma Wayland smoke test must cover shell rendering, keyboard shortcuts, IME 
 - The package temporarily reuses Ghostty's icon and depends on Ghostty terminfo and shell-integration packages.
 - NVIDIA, ibus, fcitx, CJK input, and 200% scaling still need broader manual hardware coverage.
 
-See [PLAN.md](PLAN.md) for the roadmap, [docs/yakuake-ui.md](docs/yakuake-ui.md) for the planned KDE-style interface, and [docs/upstream-sync.md](docs/upstream-sync.md) for how the fork tracks Ghostty. Qhostty is independent from the official Ghostty project and uses the [MIT license](LICENSE).
+See [PLAN.md](PLAN.md) for the roadmap, [docs/yakuake-ui.md](docs/yakuake-ui.md) for the planned KDE-style interface, and [docs/upstream-sync.md](docs/upstream-sync.md) for how the fork tracks Ghostty. Obake is independent from the official Ghostty project and uses the [MIT license](LICENSE).

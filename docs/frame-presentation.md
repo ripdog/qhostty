@@ -1,6 +1,6 @@
-# How Qhostty presents frames
+# How Obake presents frames
 
-Qhostty does not draw into Qt's OpenGL context. Ghostty renders on its own
+Obake does not draw into Qt's OpenGL context. Ghostty renders on its own
 thread, with its own EGL context, and Qt displays each finished frame. This
 page describes that hand-off. It follows the same design as upstream's GTK
 frontend.
@@ -32,7 +32,7 @@ frontend.
 2. After each frame the renderer exports the target and pushes it to a
    single-slot queue. An older frame that was never taken is dropped and
    released. A terminal never wants to queue frames behind a slow compositor.
-3. The renderer sends the host a `GHOSTTY_ACTION_RENDER` action. Qhostty
+3. The renderer sends the host a `GHOSTTY_ACTION_RENDER` action. Obake
    calls `update()` on the widget.
 4. In `paintGL()` the widget calls `ghostty_surface_take_frame()`, builds a
    texture from the frame, blits it, and calls `ghostty_frame_release()`.
@@ -86,7 +86,7 @@ It never switches back to DMABUF within a surface's lifetime.
 | `QHOSTTY_CPU_PRESENT=1`      | Force the CPU path. Useful for A/B performance comparisons.    |
 | `QT_FORCE_STDERR_LOGGING=1`  | Send Qt logging to stderr. Under a desktop session, Qt may otherwise send it to the journal. |
 
-On the first frame, Qhostty logs
+On the first frame, Obake logs
 `Presenting Ghostty frames via DMABUF import (WxH)` or
 `… via CPU pixel upload (WxH)`. Run with `QT_FORCE_STDERR_LOGGING=1` to see
 which path a session is on.

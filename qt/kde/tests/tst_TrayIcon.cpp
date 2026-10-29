@@ -42,7 +42,7 @@ void TrayIconTest::clickTogglesTheDropDownAndMenuHasTheBasics() {
   }
   QCOMPARE(titles,
            QStringList({"Show or Hide the Drop-down Terminal", "New Window",
-                        "-", "Configure Qhostty…", "-", "Quit"}));
+                        "-", "Configure Obake…", "-", "Quit"}));
 
   // The menu works with no window open: it needs no window's bindings.
   menu->findChild<QAction*>(QStringLiteral("qhostty-kde-tray-new-window"))

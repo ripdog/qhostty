@@ -207,15 +207,15 @@ QList<SettingsPage> settingsPages() {
            boolean("initial-window", i18n("Open a window at startup"),
                    i18n("Turn this off to start with only the tray icon and "
                         "the drop-down terminal. Takes effect the next time "
-                        "Qhostty starts.")),
+                        "Obake starts.")),
            localBoolean("show-tray-icon", i18n("Show the tray icon"),
-                        i18n("The icon is how to get back to Qhostty when no "
+                        i18n("The icon is how to get back to Obake when no "
                              "window is open. If it is hidden, use the "
                              "drop-down shortcut to do that."),
                         true),
            boolean("quit-after-last-window-closed",
                    i18n("Quit when the last window is closed"),
-                   i18n("Otherwise Qhostty keeps running, and the tray icon "
+                   i18n("Otherwise Obake keeps running, and the tray icon "
                         "or the drop-down shortcut brings it back.")),
            choice("window-decoration", i18n("Window decorations:"),
                   i18n("Who draws the window's title bar and borders."),

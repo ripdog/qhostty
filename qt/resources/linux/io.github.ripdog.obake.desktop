@@ -1,16 +1,16 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Qhostty
+Name=Obake
 GenericName=Terminal Emulator
 Comment=Qt terminal emulator powered by Ghostty
-TryExec=qhostty
-Exec=qhostty
-Icon=io.github.angristan.qhostty
+TryExec=obake
+Exec=obake
+Icon=io.github.ripdog.obake
 Categories=System;TerminalEmulator;
 Keywords=terminal;shell;prompt;command;commandline;Qt;KDE;
 StartupNotify=true
-StartupWMClass=io.github.angristan.qhostty
+StartupWMClass=io.github.ripdog.obake
 Terminal=false
 Actions=new-window;
 X-TerminalArgExec=-e
@@ -20,5 +20,5 @@ X-TerminalArgHold=--wait-after-command
 
 [Desktop Action new-window]
 Name=New Window
-Exec=qhostty
-Icon=io.github.angristan.qhostty
+Exec=obake
+Icon=io.github.ripdog.obake

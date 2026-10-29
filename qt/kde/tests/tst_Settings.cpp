@@ -77,6 +77,7 @@ class SettingsTest : public QObject {
 
   void kdeDefaultsShowTheTabStrip();
   void wheelNotchScrollsAsManyLinesAsTheDesktopSays();
+  void oldConfigDirectoryIsCopiedOnce();
   void keysSpelledForGhosttyReadBackTheSame();
   void globalInsertForTheDropDown();
   void changingAShortcutUnbindsTheOldKey();
@@ -289,6 +290,42 @@ ghostty_config_t configWith(const QStringList& lines) {
 }
 
 }  // namespace
+
+void SettingsTest::oldConfigDirectoryIsCopiedOnce() {
+  QTemporaryDir home;
+  const QByteArray settingsOverride = qgetenv("QHOSTTY_SETTINGS_FILE");
+  const QByteArray configHome = qgetenv("XDG_CONFIG_HOME");
+  qunsetenv("QHOSTTY_SETTINGS_FILE");
+  qputenv("XDG_CONFIG_HOME", home.path().toUtf8());
+
+  QVERIFY(QDir(home.path()).mkpath(QStringLiteral("qhostty/profiles")));
+  spit(home.filePath(QStringLiteral("qhostty/settings.conf")),
+       QStringLiteral("font-size = 15\n"));
+  spit(home.filePath(QStringLiteral("qhostty/profiles/Build.conf")),
+       QStringLiteral("command = make\n"));
+
+  migrateLegacyConfig();
+  QCOMPARE(slurp(home.filePath(QStringLiteral("obake/settings.conf"))),
+           QStringLiteral("font-size = 15\n"));
+  QCOMPARE(slurp(home.filePath(QStringLiteral("obake/profiles/Build.conf"))),
+           QStringLiteral("command = make\n"));
+  // The old files stay.
+  QVERIFY(QFile::exists(home.filePath(QStringLiteral("qhostty/settings.conf"))));
+
+  // Once the new directory exists it is left alone.
+  spit(home.filePath(QStringLiteral("obake/settings.conf")),
+       QStringLiteral("font-size = 9\n"));
+  migrateLegacyConfig();
+  QCOMPARE(slurp(home.filePath(QStringLiteral("obake/settings.conf"))),
+           QStringLiteral("font-size = 9\n"));
+
+  qputenv("QHOSTTY_SETTINGS_FILE", settingsOverride);
+  if (configHome.isEmpty()) {
+    qunsetenv("XDG_CONFIG_HOME");
+  } else {
+    qputenv("XDG_CONFIG_HOME", configHome);
+  }
+}
 
 void SettingsTest::wheelNotchScrollsAsManyLinesAsTheDesktopSays() {
   const int original = QApplication::wheelScrollLines();

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+Name=Open Obake Here
+ServiceTypes=KonqPopupMenu/Plugin
+MimeType=inode/directory;
+Actions=OpenObakeHere
+
+[Desktop Action OpenObakeHere]
+Name=Open Obake Here
+Icon=io.github.ripdog.obake
+Exec=obake --working-directory=%f

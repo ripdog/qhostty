@@ -45,7 +45,7 @@ class SettingsDialog : public KPageDialog {
   SettingsDialog(const TabStripContext& context, QWidget* parent)
       : KPageDialog(parent), m_context(context), m_settings() {
     setObjectName(QStringLiteral("qhostty-kde-settings"));
-    setWindowTitle(i18n("Configure Qhostty"));
+    setWindowTitle(i18n("Configure Obake"));
     setFaceType(List);
     setStandardButtons(QDialogButtonBox::Ok | QDialogButtonBox::Apply |
                        QDialogButtonBox::Cancel |
@@ -443,7 +443,7 @@ private:
       auto changed = [this, key = row.key]() {
         for (const ShortcutRow& other : m_shortcuts) {
           if (other.key == key) {
-            // A drop-down terminal that only answers while a Qhostty window
+            // A drop-down terminal that only answers while a Obake window
             // has focus is rarely what is wanted, so recording its first key
             // ticks Global. It can be unticked.
             if (!other.global->isEnabled() && !key->keySequence().isEmpty() &&

@@ -1,6 +1,6 @@
 # Syncing with upstream Ghostty
 
-Qhostty tracks `ghostty-org/ghostty`. This page records how to sync and what
+Obake tracks `ghostty-org/ghostty`. This page records how to sync and what
 the first big sync showed.
 
 ## Procedure
@@ -14,7 +14,7 @@ git merge upstream/main --no-commit --no-ff
 
 Resolve conflicts, build, test, and only then commit the merge.
 
-Keep the merge commit to the conflict resolutions that git forces. Qhostty's
+Keep the merge commit to the conflict resolutions that git forces. Obake's
 own changes to adapt to what upstream changed (a new embedded API, a ported
 frontend) go in separate commits on top. This keeps the merge easy to review
 and to propose on its own. The v1.4.0 sync is structured that way:
@@ -57,7 +57,7 @@ Shared-core changes live in a small set of files. Expect conflicts there:
 | `include/ghostty.h`               | Same                                                           |
 | `src/termio/Exec.zig`, `src/global.zig`, `src/config/CApi.zig` | Small fork patches (live environment block, global keybindings, config C API) |
 
-Everything under `qt/` is Qhostty's own and does not conflict. It can still
+Everything under `qt/` is Obake's own and does not conflict. It can still
 stop compiling when upstream changes a C API it uses. The 1471-commit sync
 broke only the clipboard callbacks, which became multi-representation.
 
@@ -98,5 +98,5 @@ code it carries is the embedded API.
 The fewer shared-core files the fork touches, the cheaper every sync. Changes
 that are useful to any embedder (the live environment block, the freeing of
 inherited surface configuration, global keybinding enumeration) are candidates
-to propose upstream. Qhostty cannot rely on that, so the fork keeps them until
+to propose upstream. Obake cannot rely on that, so the fork keeps them until
 they land.

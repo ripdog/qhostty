@@ -1,6 +1,6 @@
-# A KDE interface for Qhostty-KDE
+# A KDE interface for Obake
 
-This is the design brief for making the Qhostty-KDE fork feel like a KDE
+This is the design brief for making the Obake fork feel like a KDE
 application. The reference is **Konsole's menus and settings, with a
 Quake-style drop-down as one way to show the window**. The screenshots below
 come from [Yakuake](https://apps.kde.org/yakuake/), which is Konsole's menus
@@ -19,8 +19,8 @@ so. Progress is tracked in the "Plan" section.
    KDE behaviour with plain Qt widgets is a last resort, used only when no
    framework covers the case. Konsole's own `konsolepart` is not usable, but
    the small libraries beneath it are.
-2. **Keep the diff against Qhostty small.** This fork sits two merges from
-   Ghostty (Ghostty, then Qhostty, then this fork). Everything this fork adds
+2. **Keep the diff against Obake small.** This fork sits two merges from
+   Ghostty (Ghostty, then Obake, then this fork). Everything this fork adds
    lives in new files under `qt/kde/`, and the shared frontend gets a call to
    a hook declared in `qt/kde/KdeHooks.h`, not an edit to its logic. Each
    hook has a no-op fallback so call sites carry no `#ifdef`. A change that
@@ -80,7 +80,7 @@ Close Session.
 Finish, Clear, Reset, then Split ▸, Tab ▸, Window ▸, Config ▸. No icons, no
 shortcuts shown, and the interesting actions are one submenu deeper.
 
-## Where Qhostty is today
+## Where Obake is today
 
 - The terminal context menu is a straight port of Ghostty's GTK menu
   (`TerminalWidget::setupContextMenu`). It has no icons and does not show
@@ -90,15 +90,15 @@ shortcuts shown, and the interesting actions are one submenu deeper.
   configured only through Ghostty config keys. The drop-down window itself
   works (`QuickTerminal`, with LayerShellQt on Wayland).
 - There is no settings UI. Everything is a hand-edited Ghostty config file.
-- Qhostty uses KDE Frameworks for LayerShellQt, KF6WindowSystem and
+- Obake uses KDE Frameworks for LayerShellQt, KF6WindowSystem and
   KF6GlobalAccel only, and all three are optional.
 
 ## Feature map
 
 "Ghostty has it" means a binding action or config key exists in this tree.
-Anything else needs Qhostty-side code, which goes under `qt/kde/`.
+Anything else needs Obake-side code, which goes under `qt/kde/`.
 
-| Reference feature | Qhostty today | Approach |
+| Reference feature | Obake today | Approach |
 | --- | --- | --- |
 | Icons on menu entries | **done for the terminal context menu** (`qt/kde/ContextMenuDecoration.cpp`) | `KIconTheme::initTheme()` plus `QIcon::fromTheme` with freedesktop names (`edit-copy`, `edit-paste`, `edit-find`, `view-split-left-right`, `view-split-top-bottom`, `tab-new`, `tab-close`, `window-close`, `configure`, `configure-shortcuts`, `configure-notifications`, `help-about`, `application-exit`, `view-fullscreen`, `folder-open`). Colour comes from the Breeze icon theme and the active colour scheme. |
 | Shortcut shown beside each entry | **done for the terminal context menu** | Ask Ghostty for the trigger bound to each action (`ghostty_config_trigger`), convert it with `keySequenceFromTrigger`, and show it as tab-separated text so no real Qt shortcut competes with the terminal. Refreshed each time the menu opens, so it follows config reloads. |
@@ -117,18 +117,18 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Terminal: Set Encoding ▸ | not applicable | Ghostty is UTF-8 only. Omit. |
 | Terminal: Open File Manager | **done** | `KIO::OpenUrlJob` for `inode/directory` on the working directory. Disabled when the working directory is unknown. |
 | Terminal: Open Folder With ▸ | **done** | `KApplicationTrader` for `inode/directory` handlers, launched with `KIO::ApplicationLauncherJob`. "Other Application…" uses `KOpenWithDialog`. The list is built when the submenu opens. |
-| Main menu with Help section | **done** (`qt/kde/MainMenu.cpp`) | A button at the right end of the tab strip. `KHelpMenu` (KF6XmlGui) supplies Report Bug…, About Qhostty and About KDE (What's This? is left out: nothing in the application uses it), from a `KAboutData` whose values match what `main.cpp` already sets. Report Bug goes to the fork's issue tracker, which needs updating when the fork is renamed. |
+| Main menu with Help section | **done** (`qt/kde/MainMenu.cpp`) | A button at the right end of the tab strip. `KHelpMenu` (KF6XmlGui) supplies Report Bug…, About Obake and About KDE (What's This? is left out: nothing in the application uses it), from a `KAboutData` whose values match what `main.cpp` already sets. Report Bug goes to the fork's issue tracker, which needs updating when the fork is renamed. |
 | Quick Options: Full Screen | **done** | Checkable; the check mark follows the window's state each time the menu opens. |
 | Quick Options: Keep open on focus loss | Ghostty has it (`quick-terminal-autohide`) | Checkable entry that edits the config (see below). |
 | Quick Options: Screen, Width, Height | Ghostty has config keys (`quick-terminal-screen`, `quick-terminal-size`) | Submenus of preset values writing to the config. |
 | Configure Keyboard Shortcuts… | **done as a page of the settings dialog** | Ghostty keybinds are text lines, so the page edits them rather than using `KShortcutsDialog`, which edits `QAction`s. See "Shortcuts". |
-| Configure Notifications… | **done** (`qt/kde/Notifications.cpp`, `qt/kde/qhostty.notifyrc`) | `KNotification` events declared in `qhostty.notifyrc`: Bell (a sound, no popup), Command finished and Message from a program (popups). The main menu's entry opens `KNotifyConfigWidget`, and the same events appear on Plasma's notification settings page. See "Notifications" below. |
-| Configure Qhostty… | **done** (`qt/kde/SettingsDialog.cpp`) | The graphical settings dialog described next, opened from the main menu with `KStandardAction::preferences`. |
+| Configure Notifications… | **done** (`qt/kde/Notifications.cpp`, `qt/kde/obake.notifyrc`) | `KNotification` events declared in `obake.notifyrc`: Bell (a sound, no popup), Command finished and Message from a program (popups). The main menu's entry opens `KNotifyConfigWidget`, and the same events appear on Plasma's notification settings page. See "Notifications" below. |
+| Configure Obake… | **done** (`qt/kde/SettingsDialog.cpp`) | The graphical settings dialog described next, opened from the main menu with `KStandardAction::preferences`. |
 | Manage / Edit / Switch Profile | **done** | Profiles are config files layered over the settings. See "Profiles". |
 
 ## Prevent Closing
 
-Qhostty-side, as the core has no such concept. The flag is a property on the
+Obake-side, as the core has no such concept. The flag is a property on the
 tab's page widget, with a lock icon on the tab.
 
 - **Blocked:** closing the tab with its close button, "Close Session", the
@@ -169,7 +169,7 @@ Pressing Insert, with Global ticked, for "Show or Hide the Drop-down
 Terminal" writes `keybind = global:insert=toggle_quick_terminal`, which the
 existing KGlobalAccel support registers with the desktop.
 
-- A drop-down terminal that only answers while a Qhostty window has focus is
+- A drop-down terminal that only answers while a Obake window has focus is
   rarely wanted, so recording the first key on that row ticks Global for you.
   Without `global:` the key is an ordinary in-window binding.
 - They are saved in `~/.config/qhostty/shortcuts.conf`, a file only the dialog
@@ -192,8 +192,8 @@ existing KGlobalAccel support registers with the desktop.
 Ghostty's config is a plain text file that users also edit by hand, with
 comments and unknown lines. A dialog that rewrites that file would destroy
 hand-written content, so the dialog never touches it. It writes
-`~/.config/qhostty/settings.conf` (`QHOSTTY_SETTINGS_FILE` overrides the
-path, for tests) and Qhostty loads that file after the user's files and
+`~/.config/obake/settings.conf` (`QHOSTTY_SETTINGS_FILE` overrides the
+path, for tests) and Obake loads that file after the user's files and
 before command line arguments. Dialog choices therefore win over the
 hand-written file, and the dialog says so on every page.
 
@@ -246,7 +246,7 @@ beeps as before). `GhosttyApp::sendNotification` takes the event kind, and
 `TerminalWidget::ringBell` replaces the two bare beeps.
 
 `KNotification` drops an event its `.notifyrc` does not declare, so
-`qhostty.notifyrc` has to be installed in a data directory
+`obake.notifyrc` has to be installed in a data directory
 (`knotifications6/`, which `cmake --install` does). `notify` checks for the
 file and returns `false` when it is missing, so a build run straight from the
 build tree still beeps and shows plain notifications. For the full behaviour
@@ -261,7 +261,7 @@ the process stays up with its tray icon and global drop-down key; the tray
 menu and the main menu both have Quit. The user's own files can set it back.
 
 `initial-window = false` is an existing Ghostty key. `main.cpp` now honours it,
-so Qhostty can start with only the tray icon and the drop-down terminal. Both
+so Obake can start with only the tray icon and the drop-down terminal. Both
 keys are on the Window page of the settings dialog; `--initial-window=false`
 works on the command line too. Without a tray host (no StatusNotifier
 watcher) a windowless start is reachable only through the global key.
@@ -277,11 +277,11 @@ bar position" choice.
 
 ## The tray icon
 
-*Done* (`qt/kde/TrayIcon.cpp`). A `KStatusNotifierItem` shows that Qhostty is
+*Done* (`qt/kde/TrayIcon.cpp`). A `KStatusNotifierItem` shows that Obake is
 running even with no window open, which is how the drop-down is meant to be
 used: the application keeps running and a global key brings the terminal down.
 A click on the icon runs the same toggle as the key. The menu has Show or Hide
-the Drop-down Terminal, New Window, Configure Qhostty… and Quit. It takes
+the Drop-down Terminal, New Window, Configure Obake… and Quit. It takes
 callbacks from the application rather than a window's key bindings, so it works
 with no window open.
 
@@ -349,7 +349,7 @@ one step that touches the core, by a small addition:
   raised. Output ends the silence and starts the count again. Switching it
   on starts counting at once, so a program that never writes still ends up
   reported.
-- Both notifications are events in `qhostty.notifyrc`, so Plasma's settings
+- Both notifications are events in `obake.notifyrc`, so Plasma's settings
   page configures them. The lock icon of Prevent Closing wins over the
   markers while a tab is protected.
 
@@ -403,8 +403,8 @@ All of these are present as CMake packages on the development machine.
 
 **Decision:** a CMake option, `QHOSTTY_KDE`, on by default when the packages
 are found (`qt/kde/Kde.cmake`). Without it, the frontend builds as
-upstream Qhostty does, with plain Qt menus. The option also keeps this fork's
-code out of the way when merging from Qhostty.
+upstream Obake does, with plain Qt menus. The option also keeps this fork's
+code out of the way when merging from Obake.
 
 ## Plan
 
@@ -426,7 +426,7 @@ In order, each step usable on its own:
    for what exists today*: Help, Full Screen Mode, Command Palette, Open and
    Reload Configuration, Quit. The remaining entries arrive with the steps
    that implement them: the drop-down options, Configure Keyboard Shortcuts…
-   with step 5 (Configure Qhostty…, done) and Configure Notifications… (done, step 6).
+   with step 5 (Configure Obake…, done) and Configure Notifications… (done, step 6).
    One more hook argument in `MainWindow.cpp`.
 5. **Settings dialog** with the managed config file. *Done* for the
    Appearance, Terminal, Window and Drop-down pages. The shared diff is one
@@ -449,7 +449,7 @@ Steps 1 to 4 need no change to the Ghostty core.
   menu lives on the strip (`loadKdeDefaults`, loaded before the user's files so
   any of them can set `auto` or `never` again). The Window page still offers
   all three.
-- **Drop-down versus normal window.** Qhostty has both a normal window and a
+- **Drop-down versus normal window.** Obake has both a normal window and a
   quick terminal. The tab strip and menus are shared (see "Principles"). Whether
   the drop-down gets its own menu button or reuses the window's needs a
   decision. The existing quick-terminal config keys have not been tested

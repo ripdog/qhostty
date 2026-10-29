@@ -237,7 +237,7 @@ bool saveShortcuts(const QStringList& lines, QString* error) {
     return false;
   }
   file.write(
-      "# Written by the Qhostty settings dialog, which replaces this file "
+      "# Written by the Obake settings dialog, which replaces this file "
       "each time it saves.\n");
   file.write(lines.join(QLatin1Char('\n')).toUtf8());
   file.write("\n");

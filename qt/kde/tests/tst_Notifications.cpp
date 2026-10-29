@@ -22,7 +22,7 @@ void NotificationsTest::everyEventIsDeclaredForPlasmasSettingsPage() {
   KConfig rc(QStringLiteral(QHOSTTY_NOTIFYRC), KConfig::SimpleConfig);
   const KConfigGroup global = rc.group(QStringLiteral("Global"));
   QCOMPARE(global.readEntry("DesktopEntry"),
-           QStringLiteral("io.github.angristan.qhostty"));
+           QStringLiteral("io.github.ripdog.obake"));
   QVERIFY(!global.readEntry("IconName").isEmpty());
 
   // The ids the frontend raises, and what each does by default.
@@ -56,7 +56,7 @@ void NotificationsTest::notifyHandlesEveryEventOnceInstalled() {
   QVERIFY(QDir(data.path()).mkpath(QStringLiteral("knotifications6")));
   QVERIFY(QFile::copy(QStringLiteral(QHOSTTY_NOTIFYRC),
                       data.filePath(QStringLiteral(
-                          "knotifications6/qhostty.notifyrc"))));
+                          "knotifications6/obake.notifyrc"))));
   qputenv("XDG_DATA_HOME", data.path().toUtf8());
   for (const NotificationEvent event :
        {NotificationEvent::Bell, NotificationEvent::CommandFinished,

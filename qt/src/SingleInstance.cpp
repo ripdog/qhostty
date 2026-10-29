@@ -63,7 +63,7 @@ SingleInstance::StartResult SingleInstance::start(
     }
     m_error = retry == ForwardResult::Failed
                   ? m_error
-                  : QStringLiteral("Another Qhostty instance is starting");
+                  : QStringLiteral("Another Obake instance is starting");
     return StartResult::Failed;
   }
 
@@ -126,7 +126,7 @@ SingleInstance::ForwardResult SingleInstance::forward(
     return ForwardResult::Failed;
   }
   if (!socket.waitForReadyRead(timeoutMs) && socket.bytesAvailable() == 0) {
-    m_error = QStringLiteral("The primary Qhostty instance did not reply");
+    m_error = QStringLiteral("The primary Obake instance did not reply");
     return ForwardResult::Failed;
   }
 
@@ -141,7 +141,7 @@ SingleInstance::ForwardResult SingleInstance::forward(
       reply.object().value(QStringLiteral("status")).toString() !=
           QStringLiteral("accepted")) {
     m_error =
-        QStringLiteral("The primary Qhostty instance rejected activation");
+        QStringLiteral("The primary Obake instance rejected activation");
     return ForwardResult::Failed;
   }
 

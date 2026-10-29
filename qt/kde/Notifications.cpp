@@ -33,19 +33,19 @@ bool notify(NotificationEvent event, const QString& title, const QString& body) 
   // installed file nothing would be shown. The frontend's own notification
   // and beep stand in until it is installed.
   if (QStandardPaths::locate(QStandardPaths::GenericDataLocation,
-                             QStringLiteral("knotifications6/qhostty.notifyrc"))
+                             QStringLiteral("knotifications6/obake.notifyrc"))
           .isEmpty()) {
     return false;
   }
   ensureAboutData();
-  // The events are declared in qhostty.notifyrc, which is what puts them on
+  // The events are declared in obake.notifyrc, which is what puts them on
   // Plasma's notification settings page.
   auto* notification = new KNotification(QString::fromLatin1(eventId(event)));
-  notification->setComponentName(QStringLiteral("qhostty"));
+  notification->setComponentName(QStringLiteral("obake"));
   notification->setTitle(title);
   notification->setText(body);
   notification->setHint(QStringLiteral("desktop-entry"),
-                        QStringLiteral("io.github.angristan.qhostty"));
+                        QStringLiteral("io.github.ripdog.obake"));
   notification->sendEvent();
   return true;
 }

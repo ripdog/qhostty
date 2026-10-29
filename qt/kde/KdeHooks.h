@@ -71,7 +71,7 @@ struct TrayContext {
 };
 
 // The kinds of desktop notification the frontend raises. Each has an entry in
-// qhostty.notifyrc, so Plasma's settings page can configure it.
+// obake.notifyrc, so Plasma's settings page can configure it.
 enum class NotificationEvent {
   Bell,
   CommandFinished,
@@ -87,13 +87,13 @@ bool notify(NotificationEvent event, const QString& title, const QString& body);
 
 // Puts an icon in the system tray: a click shows or hides the drop-down
 // terminal, and its menu opens windows and settings. This is what shows that
-// Qhostty is running while no window is open.
+// Obake is running while no window is open.
 void installTrayIcon(TrayContext context);
 
 // Shows or hides the tray icon to match the "show-tray-icon" option.
 void refreshTrayIcon();
 
-// Loads the defaults Qhostty-KDE prefers over Ghostty's own. Call before the
+// Loads the defaults Obake prefers over Ghostty's own. Call before the
 // user's files, so any of them can still change what it sets.
 void loadKdeDefaults(ghostty_config_t config);
 

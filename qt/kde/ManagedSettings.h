@@ -42,6 +42,10 @@ class ManagedSettings {
 QString localSettingsPath();
 bool localSettingEnabled(const QString& key, bool defaultValue);
 
+// Copies the settings of the old Qhostty directory to the new one, if the new
+// one does not exist yet. loadKdeDefaults does this before anything is read.
+void migrateLegacyConfig();
+
 // The config lines loadKdeDefaults applies, for tests.
 QByteArray kdeDefaultsText();
 

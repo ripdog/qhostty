@@ -24,18 +24,18 @@ QPointer<KStatusNotifierItem> g_item;
 
 void createTrayIcon(const TrayContext& context) {
   ensureAboutData();
-  auto* item = new KStatusNotifierItem(QStringLiteral("qhostty"),
+  auto* item = new KStatusNotifierItem(QStringLiteral("obake"),
                                        QCoreApplication::instance());
   item->setObjectName(QStringLiteral("qhostty-kde-tray"));
   item->setCategory(KStatusNotifierItem::ApplicationStatus);
   item->setStatus(KStatusNotifierItem::Active);
-  item->setTitle(i18n("Qhostty"));
-  item->setIconByName(QStringLiteral("io.github.angristan.qhostty"));
+  item->setTitle(i18n("Obake"));
+  item->setIconByName(QStringLiteral("io.github.ripdog.obake"));
   if (item->iconName().isEmpty() ||
       QIcon::fromTheme(item->iconName()).isNull()) {
     item->setIconByName(QStringLiteral("utilities-terminal"));
   }
-  item->setToolTip(item->iconName(), i18n("Qhostty"),
+  item->setToolTip(item->iconName(), i18n("Obake"),
                    i18n("Click to show or hide the drop-down terminal"));
   // The menu has its own Quit, which goes through Ghostty's quit handling.
   item->setStandardActionsEnabled(false);

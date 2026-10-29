@@ -20,17 +20,17 @@ namespace {
 
 // Where "Report Bug…" goes. The fork's repository, until it is renamed.
 const QString bugReportUrl =
-    QStringLiteral("https://github.com/ripdog/qhostty/issues");
+    QStringLiteral("https://github.com/ripdog/obake/issues");
 
 KAboutData aboutData() {
-  KAboutData about(QStringLiteral("qhostty"), QStringLiteral("Qhostty"),
+  KAboutData about(QStringLiteral("obake"), QStringLiteral("Obake"),
                    QStringLiteral("0.1.0"),
                    i18n("A Qt frontend for the Ghostty terminal, with KDE "
                         "integration."),
                    KAboutLicense::MIT);
-  about.setOrganizationDomain("angristan.github.io");
-  about.setDesktopFileName(QStringLiteral("io.github.angristan.qhostty"));
-  about.setHomepage(QStringLiteral("https://github.com/angristan/qhostty"));
+  about.setOrganizationDomain("ripdog.github.io");
+  about.setDesktopFileName(QStringLiteral("io.github.ripdog.obake"));
+  about.setHomepage(QStringLiteral("https://github.com/ripdog/obake"));
   about.setBugAddress(bugReportUrl.toUtf8());
   about.addCredit(i18n("The Ghostty contributors"),
                   i18n("The terminal emulator this application is built on"),
@@ -95,7 +95,7 @@ QMenu* createMainMenu(QWidget* parent, const TabStripContext& context) {
   QAction* notifications = KStandardAction::configureNotifications(
       parent,
       [parent]() {
-        KNotifyConfigWidget::configure(parent, QStringLiteral("qhostty"));
+        KNotifyConfigWidget::configure(parent, QStringLiteral("obake"));
       },
       menu);
   notifications->setObjectName(QStringLiteral("qhostty-kde-notifications"));
