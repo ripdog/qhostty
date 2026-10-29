@@ -160,6 +160,9 @@ class TerminalWidget final : public QOpenGLWidget {
   QLabel* m_searchCount;
   QLabel* m_statusOverlay;
   QLabel* m_readonlyBadge;
+  // Whether the mouse is reported to programs; the toggle_mouse_reporting
+  // binding flips it in the core.
+  bool m_mouseReporting = true;
   QLabel* m_keyStateBadge;
   QProgressBar* m_progressBar;
   QTimer* m_progressTimer;

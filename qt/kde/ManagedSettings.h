@@ -36,6 +36,11 @@ class ManagedSettings {
   QStringList m_lines;
 };
 
+// The frontend's own options, for what Ghostty has no key for. Same format
+// as the settings file, but Ghostty never reads it.
+QString localSettingsPath();
+bool localSettingEnabled(const QString& key, bool defaultValue);
+
 // Loads the settings file into a configuration, if there is one.
 void loadSettingsFile(ghostty_config_t config);
 

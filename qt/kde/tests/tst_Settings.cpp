@@ -82,6 +82,7 @@ class SettingsTest : public QObject {
   void shortcutPageSavesToItsOwnFile();
 
   void applyWritesOnlyWhatChanged();
+  void trayIconOptionStaysOutOfTheGhosttyFile();
   void restoreDefaultsDropsTheKeys();
   void dialogStartsFromTheManagedFile();
   void dropDownSizeEditorWritesTheSizeKey();
@@ -100,6 +101,7 @@ void SettingsTest::initTestCase() {
 void SettingsTest::init() {
   QFile::remove(m_file);
   QFile::remove(shortcutsPath());
+  QFile::remove(localSettingsPath());
 }
 
 void SettingsTest::managedFileKeepsHandWrittenLines() {
@@ -497,6 +499,37 @@ void SettingsTest::applyWritesOnlyWhatChanged() {
   written.load();
   QVERIFY(!written.contains(QStringLiteral("font-family")));
   QCOMPARE(bindings.size(), 3);
+}
+
+void SettingsTest::trayIconOptionStaysOutOfTheGhosttyFile() {
+  QVERIFY(localSettingEnabled(QStringLiteral("show-tray-icon"), true));
+  QStringList bindings;
+  DialogHarness harness(&bindings);
+  QVERIFY(harness.dialog != nullptr);
+  auto* tray = harness.field<QCheckBox>("show-tray-icon");
+  QVERIFY(tray != nullptr);
+  QVERIFY(tray->isChecked());
+
+  tray->setChecked(false);
+  harness.button(QDialogButtonBox::Apply)->click();
+  QVERIFY(!localSettingEnabled(QStringLiteral("show-tray-icon"), true));
+  // Ghostty has no such key, so its file never sees it and nothing reloads.
+  ManagedSettings written;
+  written.load();
+  QVERIFY(!written.contains(QStringLiteral("show-tray-icon")));
+  QVERIFY(!QFile::exists(m_file));
+  QVERIFY(bindings.isEmpty());
+  QVERIFY(QFile::exists(localSettingsPath()));
+
+  // Restore Defaults brings the icon back.
+  harness.button(QDialogButtonBox::RestoreDefaults)->click();
+  QVERIFY(tray->isChecked());
+  harness.button(QDialogButtonBox::Apply)->click();
+  ManagedSettings local(localSettingsPath());
+  local.load();
+  QVERIFY(!local.contains(QStringLiteral("show-tray-icon")));
+  QVERIFY(localSettingEnabled(QStringLiteral("show-tray-icon"), true));
+  QFile::remove(localSettingsPath());
 }
 
 void SettingsTest::restoreDefaultsDropsTheKeys() {

@@ -53,6 +53,7 @@ class SettingsDialog : public KPageDialog {
     setAttribute(Qt::WA_DeleteOnClose);
 
     m_settings.load();
+    m_local.load();
     ghostty_config_t config = context.config ? context.config() : nullptr;
     const ghostty_config_t defaults = ghostty_config_new();
     if (defaults != nullptr) {
@@ -113,15 +114,18 @@ class SettingsDialog : public KPageDialog {
   // something could not be saved.
   bool apply() {
     bool changed = false;
+    bool localChanged = false;
     if (!shortcutsValid()) {
       return false;
     }
     for (Field& field : m_fields) {
       const QString& key = field.setting.key;
+      ManagedSettings& store = storeFor(field.setting);
+      bool& flag = field.setting.local ? localChanged : changed;
       if (field.reset) {
-        if (m_settings.contains(key)) {
-          m_settings.remove(key);
-          changed = true;
+        if (store.contains(key)) {
+          store.remove(key);
+          flag = true;
         }
       } else {
         const QString value = settingValue(field.widget);
@@ -129,17 +133,28 @@ class SettingsDialog : public KPageDialog {
           continue;
         }
         if (value.isEmpty()) {
-          m_settings.remove(key);
+          store.remove(key);
         } else {
-          m_settings.set(key, value);
+          store.set(key, value);
         }
-        changed = true;
+        flag = true;
       }
     }
 
     bool shortcutsChanged = false;
     for (const ShortcutRow& row : m_shortcuts) {
       shortcutsChanged = shortcutsChanged || shortcutOf(row) != row.initial;
+    }
+
+    if (localChanged) {
+      QString error;
+      if (!m_local.save(&error)) {
+        KMessageBox::error(this,
+                           i18n("The settings could not be saved to %1: %2",
+                                m_local.path(), error));
+        return false;
+      }
+      refreshTrayIcon();
     }
 
     if (changed || shortcutsChanged) {
@@ -537,13 +552,17 @@ private:
                    settingRowWidget(setting, field.widget, this));
       field.widget->setToolTip(setting.tooltip);
 
-      field.fallback = readSetting(defaults, setting).value_or(QString());
+      field.fallback = setting.local
+                           ? setting.localDefault
+                           : readSetting(defaults, setting).value_or(QString());
 
       // What is in effect now. The managed file wins over the user's own
       // config, so it is also what the dialog is editing.
-      QString current = m_settings.contains(setting.key)
-                            ? m_settings.value(setting.key)
-                            : readSetting(config, setting).value_or(QString());
+      QString current =
+          storeFor(setting).contains(setting.key)
+              ? storeFor(setting).value(setting.key)
+          : setting.local ? setting.localDefault
+                          : readSetting(config, setting).value_or(QString());
       setSettingValue(field.widget, current);
       field.initial = settingValue(field.widget);
 
@@ -576,7 +595,7 @@ private:
   void updateButtons() {
     bool modified = false;
     for (const Field& field : m_fields) {
-      if (field.reset ? m_settings.contains(field.setting.key)
+      if (field.reset ? storeFor(field.setting).contains(field.setting.key)
                       : settingValue(field.widget) != field.initial) {
         modified = true;
         break;
@@ -591,7 +610,12 @@ private:
   }
 
   TabStripContext m_context;
+  ManagedSettings& storeFor(const Setting& setting) {
+    return setting.local ? m_local : m_settings;
+  }
+
   ManagedSettings m_settings;
+  ManagedSettings m_local{localSettingsPath()};
   QList<Field> m_fields;
   QList<ShortcutRow> m_shortcuts;
   KPageWidgetItem* m_profilesItem = nullptr;

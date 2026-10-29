@@ -20,6 +20,21 @@ Setting boolean(const char* key, const QString& label, const QString& tip) {
   return setting;
 }
 
+Setting localBoolean(const char* key,
+                     const QString& label,
+                     const QString& tip,
+                     bool defaultValue) {
+  Setting setting;
+  setting.key = QString::fromLatin1(key);
+  setting.label = label;
+  setting.tooltip = tip;
+  setting.kind = Setting::Kind::Bool;
+  setting.local = true;
+  setting.localDefault = defaultValue ? QStringLiteral("true")
+                                      : QStringLiteral("false");
+  return setting;
+}
+
 Setting choice(const char* key,
                const QString& label,
                const QString& tip,
@@ -193,6 +208,11 @@ QList<SettingsPage> settingsPages() {
                    i18n("Turn this off to start with only the tray icon and "
                         "the drop-down terminal. Takes effect the next time "
                         "Qhostty starts.")),
+           localBoolean("show-tray-icon", i18n("Show the tray icon"),
+                        i18n("The icon is how to get back to Qhostty when no "
+                             "window is open. If it is hidden, use the "
+                             "drop-down shortcut to do that."),
+                        true),
            boolean("quit-after-last-window-closed",
                    i18n("Quit when the last window is closed"),
                    i18n("Otherwise Qhostty keeps running, and the tray icon "

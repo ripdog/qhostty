@@ -63,6 +63,8 @@ TerminalWidget::TerminalWidget(GhosttyApp* app,
   m_appliedConfig = ghostty_config_clone(m_app->config());
   ghostty_config_get(m_appliedConfig, &m_focusFollowsMouse,
                      "focus-follows-mouse", std::strlen("focus-follows-mouse"));
+  ghostty_config_get(m_appliedConfig, &m_mouseReporting, "mouse-reporting",
+                     std::strlen("mouse-reporting"));
   if (m_config.working_directory != nullptr) {
     m_workingDirectory = QString::fromUtf8(m_config.working_directory);
     m_workingDirectoryUtf8 = m_workingDirectory.toUtf8();
@@ -226,7 +228,8 @@ void TerminalWidget::setupContextMenu() {
        [this]() { return m_workingDirectory; },
        [this]() { return m_readonlyBadge->isVisible(); },
        [this]() { return property("qhosttyProfile").toString(); },
-       [this](const QString& profile) { m_app->applyProfile(this, profile); }});
+       [this](const QString& profile) { m_app->applyProfile(this, profile); },
+       [this]() { return m_mouseReporting; }});
   connect(m_contextMenu, &QMenu::aboutToHide, this,
           [this]() { setFocus(Qt::PopupFocusReason); });
 }
@@ -646,6 +649,10 @@ std::optional<bool> TerminalWidget::handleAction(
       }
       m_appliedConfig = applied;
 
+      // A new config puts the toggle back to the configured value.
+      m_mouseReporting = true;
+      ghostty_config_get(m_appliedConfig, &m_mouseReporting, "mouse-reporting",
+                         std::strlen("mouse-reporting"));
       m_focusFollowsMouse = false;
       ghostty_config_get(m_appliedConfig, &m_focusFollowsMouse,
                          "focus-follows-mouse",
@@ -679,6 +686,10 @@ std::optional<bool> TerminalWidget::handleAction(
       m_readonlyBadge->setVisible(action.action.readonly ==
                                   GHOSTTY_READONLY_ON);
       layoutOverlays();
+      return true;
+    case GHOSTTY_ACTION_MOUSE_REPORTING:
+      m_mouseReporting =
+          action.action.mouse_reporting == GHOSTTY_MOUSE_REPORTING_ON;
       return true;
     case GHOSTTY_ACTION_KEY_SEQUENCE:
       if (action.action.key_sequence.active) {

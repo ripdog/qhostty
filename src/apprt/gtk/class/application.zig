@@ -778,6 +778,9 @@ pub const Application = extern struct {
             // GTK has no activity monitoring.
             .output_activity => {},
 
+            // GTK does not show the state.
+            .mouse_reporting => {},
+
             .scrollbar => Action.scrollbar(target, value),
 
             .set_title => Action.setTitle(target, value),

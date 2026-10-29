@@ -735,6 +735,12 @@ typedef enum {
   GHOSTTY_QUIT_TIMER_STOP,
 } ghostty_action_quit_timer_e;
 
+// apprt.action.MouseReporting
+typedef enum {
+  GHOSTTY_MOUSE_REPORTING_OFF,
+  GHOSTTY_MOUSE_REPORTING_ON,
+} ghostty_action_mouse_reporting_e;
+
 // apprt.action.Readonly
 typedef enum {
   GHOSTTY_READONLY_OFF,
@@ -1054,6 +1060,7 @@ typedef enum {
   GHOSTTY_ACTION_MOVE_TAB_TO_NEW_WINDOW,
   GHOSTTY_ACTION_RESIZE_WINDOW,
   GHOSTTY_ACTION_OUTPUT_ACTIVITY,
+  GHOSTTY_ACTION_MOUSE_REPORTING,
 } ghostty_action_tag_e;
 
 typedef union {
@@ -1097,6 +1104,7 @@ typedef union {
   ghostty_action_search_total_s search_total;
   ghostty_action_search_selected_s search_selected;
   ghostty_action_readonly_e readonly;
+  ghostty_action_mouse_reporting_e mouse_reporting;
   ghostty_action_open_config_e open_config;
 } ghostty_action_u;
 

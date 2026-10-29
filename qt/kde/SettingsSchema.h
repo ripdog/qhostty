@@ -37,6 +37,10 @@ struct Setting {
   int decimals = 0;
   QString suffix;
   QString placeholder;
+  // Kept in the frontend's own file, not in Ghostty's config, for options
+  // Ghostty has no key for. localDefault is the value when it has none.
+  bool local = false;
+  QString localDefault;
 };
 
 struct SettingsPage {

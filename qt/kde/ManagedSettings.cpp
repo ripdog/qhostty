@@ -157,6 +157,19 @@ void loadIfPresent(ghostty_config_t config, const QString& path) {
 }
 }  // namespace
 
+QString localSettingsPath() {
+  return QFileInfo(ManagedSettings::defaultPath()).absolutePath() +
+         QStringLiteral("/frontend.conf");
+}
+
+bool localSettingEnabled(const QString& key, bool defaultValue) {
+  ManagedSettings settings(localSettingsPath());
+  settings.load();
+  return settings.contains(key)
+             ? settings.value(key) == QStringLiteral("true")
+             : defaultValue;
+}
+
 void loadSettingsFile(ghostty_config_t config) {
   loadIfPresent(config, ManagedSettings::defaultPath());
 }

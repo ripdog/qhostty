@@ -28,6 +28,8 @@ struct ContextMenuContext {
   // The terminal's profile ("" for none), and a way to change it.
   std::function<QString()> currentProfile = {};
   std::function<void(const QString&)> switchProfile = {};
+  // Whether the terminal reports the mouse to programs. Unset hides the entry.
+  std::function<bool()> mouseTracking = {};
 };
 
 // What the tab strip needs from the window that owns it.
@@ -88,6 +90,9 @@ bool notify(NotificationEvent event, const QString& title, const QString& body);
 // Qhostty is running while no window is open.
 void installTrayIcon(TrayContext context);
 
+// Shows or hides the tray icon to match the "show-tray-icon" option.
+void refreshTrayIcon();
+
 // Loads the defaults Qhostty-KDE prefers over Ghostty's own. Call before the
 // user's files, so any of them can still change what it sets.
 void loadKdeDefaults(ghostty_config_t config);
@@ -142,6 +147,7 @@ inline bool notify(NotificationEvent, const QString&, const QString&) {
   return false;
 }
 inline void installTrayIcon(TrayContext) {}
+inline void refreshTrayIcon() {}
 inline void loadKdeDefaults(ghostty_config_t) {}
 inline void loadManagedSettings(ghostty_config_t) {}
 inline void loadProfile(ghostty_config_t, const QString&) {}

@@ -5622,6 +5622,11 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool 
         .toggle_mouse_reporting => {
             self.config.mouse_reporting = !self.config.mouse_reporting;
             log.debug("mouse reporting toggled: {}", .{self.config.mouse_reporting});
+            _ = try self.rt_app.performAction(
+                .{ .surface = self },
+                .mouse_reporting,
+                if (self.config.mouse_reporting) .on else .off,
+            );
         },
 
         .toggle_command_palette => return try self.rt_app.performAction(

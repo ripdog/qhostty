@@ -113,7 +113,7 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Terminal: Find… | **done** (`start_search`) | Entry with icon and shortcut. |
 | Terminal: Scrollback ▸ | **done** | Submenu: Scroll to Top, Scroll to Bottom, Previous/Next Prompt. Clear stays in the frontend's own menu. |
 | Terminal: Read-Only | **done** (`toggle_readonly`) | Checkable entry. The check mark follows the terminal's read-only state each time the menu opens. |
-| Terminal: Allow Mouse Tracking | **not done** | Ghostty has `toggle_mouse_reporting`, but it changes the setting silently: no action reports the new state and the C API has no query. A check mark would go stale after a keybind toggle. Needs a small core change (emit an action, as `toggle_readonly` does). See "Open questions". |
+| Terminal: Allow Mouse Tracking | **done** (needs a core action) | Checkable entry running `toggle_mouse_reporting`. The core now reports the new state as a `mouse_reporting` action, which the terminal keeps; a config reload puts it back to the `mouse-reporting` value, as it does in the core. GTK ignores the action. |
 | Terminal: Set Encoding ▸ | not applicable | Ghostty is UTF-8 only. Omit. |
 | Terminal: Open File Manager | **done** | `KIO::OpenUrlJob` for `inode/directory` on the working directory. Disabled when the working directory is unknown. |
 | Terminal: Open Folder With ▸ | **done** | `KApplicationTrader` for `inode/directory` handlers, launched with `KIO::ApplicationLauncherJob`. "Other Application…" uses `KOpenWithDialog`. The list is built when the submenu opens. |
@@ -285,8 +285,10 @@ the Drop-down Terminal, New Window, Configure Qhostty… and Quit. It takes
 callbacks from the application rather than a window's key bindings, so it works
 with no window open.
 
-The icon is always shown in the KDE build. A setting to hide it would need
-storage of its own, since Ghostty has no key for it.
+The Window page has a "Show the tray icon" option. Ghostty has no key for it,
+so it is kept in `frontend.conf` next to the settings file (same format, never
+read by Ghostty), and the dialog applies it at once without a reload. Hiding
+the icon leaves the drop-down shortcut as the way back to a closed window.
 
 ## Profiles
 
@@ -423,10 +425,6 @@ Steps 1 to 4 need no change to the Ghostty core.
 
 ## Open questions
 
-- **Allow Mouse Tracking.** Needs Ghostty to report the toggle. Emitting an
-  action from `toggle_mouse_reporting`, like `toggle_readonly`, is a small
-  core change and a candidate to propose upstream. Until then the entry is
-  omitted rather than shown with a check mark that can be wrong.
 - **Keybind editor.** A table editor for Ghostty `keybind` lines, with
   conflict detection, is real work and is not required for the first
   settings dialog.

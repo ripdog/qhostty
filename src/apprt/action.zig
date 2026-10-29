@@ -370,6 +370,11 @@ pub const Action = union(Key) {
     /// one that has gone quiet. The payload is empty.
     output_activity,
 
+    /// Whether the surface reports the mouse to the program running in it
+    /// has changed, through the `toggle_mouse_reporting` binding. The state
+    /// at the start is the `mouse-reporting` config value.
+    mouse_reporting: MouseReporting,
+
     /// Sync with: ghostty_action_tag_e
     pub const Key = enum(c_int) {
         quit,
@@ -443,6 +448,7 @@ pub const Action = union(Key) {
         move_tab_to_new_window,
         resize_window,
         output_activity,
+        mouse_reporting,
 
         test "ghostty.h Action.Key" {
             try lib.checkGhosttyHEnum(Key, "GHOSTTY_ACTION_");
@@ -676,6 +682,15 @@ pub const QuitTimer = enum(c_int) {
 
     test "ghostty.h QuitTimer" {
         try lib.checkGhosttyHEnum(QuitTimer, "GHOSTTY_QUIT_TIMER_");
+    }
+};
+
+pub const MouseReporting = enum(c_int) {
+    off,
+    on,
+
+    test "ghostty.h MouseReporting" {
+        try lib.checkGhosttyHEnum(MouseReporting, "GHOSTTY_MOUSE_REPORTING_");
     }
 };
 
