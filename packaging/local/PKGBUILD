@@ -1,0 +1,49 @@
+# Builds the checkout this file lives in, in place: no clone, no source copy.
+# The build tree is build/pkg in the checkout, so rebuilds are incremental.
+#
+#   cd packaging/local && makepkg -si
+#
+pkgname=obake-local
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='KDE-focused Qt 6 frontend for the Ghostty terminal core (local checkout)'
+arch=(x86_64 aarch64)
+url='https://github.com/ripdog/obake'
+license=(MIT)
+depends=(fontconfig gcc-libs glibc ghostty-shell-integration ghostty-terminfo
+         kconfigwidgets kcoreaddons kglobalaccel ki18n kiconthemes kio
+         kjobwidgets knotifications knotifyconfig kservice kstatusnotifieritem
+         kwidgetsaddons kwindowsystem kxmlgui layer-shell-qt libglvnd qt6-base)
+makedepends=(cmake git ninja zig)
+provides=(obake)
+conflicts=(obake obake-git)
+options=(!strip)
+
+_root="$startdir/../.."
+
+pkgver() {
+  printf '0.1.0.r%s.g%s' "$(git -C "$_root" rev-list --count HEAD)" \
+    "$(git -C "$_root" rev-parse --short=9 HEAD)"
+}
+
+prepare() {
+  export ZIG_GLOBAL_CACHE_DIR="$_root/build/zig-global-cache"
+  mkdir -p "$ZIG_GLOBAL_CACHE_DIR"
+  "$_root/nix/build-support/fetch-zig-cache.sh"
+}
+
+build() {
+  export ZIG_GLOBAL_CACHE_DIR="$_root/build/zig-global-cache"
+  cmake -S "$_root/qt" -B "$_root/build/pkg" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DQHOSTTY_GHOSTTY_OPTIMIZE=ReleaseFast \
+    -DQHOSTTY_GHOSTTY_CPU=baseline
+  cmake --build "$_root/build/pkg"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install "$_root/build/pkg"
+  install -Dm644 "$_root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
