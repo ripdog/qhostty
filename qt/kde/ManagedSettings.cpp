@@ -3,12 +3,15 @@
 #include "KdeHooks.h"
 #include "ShortcutSettings.h"
 
+#include <QApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryFile>
+
+#include <algorithm>
 
 namespace qhosttykde {
 
@@ -174,17 +177,26 @@ void loadSettingsFile(ghostty_config_t config) {
   loadIfPresent(config, ManagedSettings::defaultPath());
 }
 
-void loadKdeDefaults(ghostty_config_t config) {
+QByteArray kdeDefaultsText() {
+  // A wheel notch scrolls as many lines as the desktop says, 3 unless the
+  // user changed it in System Settings. Ghostty calls this the multiplier for
+  // discrete scrolling, and a touchpad is not affected.
+  const int wheelLines = std::clamp(QApplication::wheelScrollLines(), 1, 100);
   // The tab strip carries the new-tab button and the main menu, so it stays
   // visible even with one tab. The tray icon is the way back to a closed
   // window, so closing the last one leaves the application running.
+  return "window-show-tab-bar = always\n"
+         "quit-after-last-window-closed = false\n"
+         "mouse-scroll-multiplier = discrete:" +
+         QByteArray::number(wheelLines) + "\n";
+}
+
+void loadKdeDefaults(ghostty_config_t config) {
   QTemporaryFile file;
   if (!file.open()) {
     return;
   }
-  file.write(
-      "window-show-tab-bar = always\n"
-      "quit-after-last-window-closed = false\n");
+  file.write(kdeDefaultsText());
   file.close();
   loadIfPresent(config, file.fileName());
 }

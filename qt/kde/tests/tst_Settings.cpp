@@ -76,6 +76,7 @@ class SettingsTest : public QObject {
   void managedFileOverridesTheUserConfig();
 
   void kdeDefaultsShowTheTabStrip();
+  void wheelNotchScrollsAsManyLinesAsTheDesktopSays();
   void keysSpelledForGhosttyReadBackTheSame();
   void globalInsertForTheDropDown();
   void changingAShortcutUnbindsTheOldKey();
@@ -288,6 +289,27 @@ ghostty_config_t configWith(const QStringList& lines) {
 }
 
 }  // namespace
+
+void SettingsTest::wheelNotchScrollsAsManyLinesAsTheDesktopSays() {
+  const int original = QApplication::wheelScrollLines();
+  QApplication::setWheelScrollLines(7);
+  QVERIFY(kdeDefaultsText().contains("mouse-scroll-multiplier = discrete:7\n"));
+  // Touchpads keep Ghostty's own precision multiplier.
+  QVERIFY(!kdeDefaultsText().contains("precision"));
+
+  // The core accepts the line.
+  ghostty_config_t config = ghostty_config_new();
+  loadKdeDefaults(config);
+  ghostty_config_finalize(config);
+  QVERIFY2(diagnostics(config).isEmpty(),
+           qPrintable(diagnostics(config).join(QStringLiteral("; "))));
+  ghostty_config_free(config);
+
+  // Silly values are kept sane.
+  QApplication::setWheelScrollLines(100000);
+  QVERIFY(kdeDefaultsText().contains("discrete:100\n"));
+  QApplication::setWheelScrollLines(original);
+}
 
 void SettingsTest::kdeDefaultsShowTheTabStrip() {
   Setting setting;

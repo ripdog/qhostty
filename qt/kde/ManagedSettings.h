@@ -2,6 +2,7 @@
 
 #include <ghostty.h>
 
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 
@@ -40,6 +41,9 @@ class ManagedSettings {
 // as the settings file, but Ghostty never reads it.
 QString localSettingsPath();
 bool localSettingEnabled(const QString& key, bool defaultValue);
+
+// The config lines loadKdeDefaults applies, for tests.
+QByteArray kdeDefaultsText();
 
 // Loads the settings file into a configuration, if there is one.
 void loadSettingsFile(ghostty_config_t config);

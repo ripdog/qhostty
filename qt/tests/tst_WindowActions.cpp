@@ -78,6 +78,7 @@ class WindowActionsTest final : public QObject {
 
  private slots:
   void routesTabAndSplitActions();
+  void wheelNotchesAreDiscreteEvenWithAPixelDelta();
   void routesTerminalStateActions();
   void newSplitsShareTheSpaceEqually();
   void calculatesQuickTerminalGeometry();
@@ -142,6 +143,29 @@ void WindowActionsTest::keepsTabAsTerminalInput() {
   QTRY_VERIFY(terminal->hasFocus());
   QTest::keyClick(terminal, Qt::Key_Tab);
   QCOMPARE(QApplication::focusWidget(), terminal);
+}
+
+void WindowActionsTest::wheelNotchesAreDiscreteEvenWithAPixelDelta() {
+  // A plain mouse wheel notch.
+  GhosttyWheelScroll scroll =
+      ghosttyWheelScroll({}, {0, 120}, Qt::NoScrollPhase);
+  QVERIFY(!scroll.precise);
+  QCOMPARE(scroll.delta, QPointF(0, 1));
+  // The same notch with a pixel delta, as some platforms report: still a
+  // notch, so Ghostty applies its line count rather than scrolling pixels.
+  scroll = ghosttyWheelScroll({0, 15}, {0, -240}, Qt::NoScrollPhase);
+  QVERIFY(!scroll.precise);
+  QCOMPARE(scroll.delta, QPointF(0, -2));
+  // A touchpad: pixels, usually with a phase.
+  scroll = ghosttyWheelScroll({0, 7}, {0, 56}, Qt::ScrollUpdate);
+  QVERIFY(scroll.precise);
+  QCOMPARE(scroll.delta, QPointF(0, 7));
+  scroll = ghosttyWheelScroll({0, 7}, {0, 56}, Qt::NoScrollPhase);
+  QVERIFY(scroll.precise);
+  // A wheel with fine steps and no pixel delta is fractions of a notch.
+  scroll = ghosttyWheelScroll({}, {0, 30}, Qt::NoScrollPhase);
+  QVERIFY(!scroll.precise);
+  QCOMPARE(scroll.delta, QPointF(0, 0.25));
 }
 
 void WindowActionsTest::mapsMouseCoordinates() {

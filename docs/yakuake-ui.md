@@ -356,6 +356,21 @@ one step that touches the core, by a small addition:
 Limits: output includes the echo of what the user types, so a tab being
 typed into is not "silent"; the silence time is fixed at ten seconds.
 
+## Mouse wheel scrolling
+
+*Done.* A wheel notch scrolls as many lines as the desktop's wheel setting
+(`QApplication::wheelScrollLines()`, which Plasma fills from System Settings
+and which is 3 unless changed), as Konsole does. `loadKdeDefaults` passes it
+to Ghostty as `mouse-scroll-multiplier = discrete:N`, the lowest layer, so a
+`mouse-scroll-multiplier` in the user's own config still wins. It is read each
+time the config loads, so a reload picks up a changed system value.
+
+The frontend also tells a notch from a touchpad. On some platforms a wheel
+notch comes with a pixel delta, which made it count as a touchpad (precision)
+scroll of under a line; a delta of 120 with no scroll phase is now always a
+notch. `QT_LOGGING_RULES="qhostty.scroll.debug=true"` prints each wheel event
+and how it was classified.
+
 ## One- and two-click design
 
 A rule for judging any new UI: a common action is at most two clicks from
