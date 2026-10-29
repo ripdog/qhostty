@@ -30,6 +30,8 @@ void NotificationsTest::everyEventIsDeclaredForPlasmasSettingsPage() {
       {QStringLiteral("Bell"), QStringLiteral("Sound")},
       {QStringLiteral("CommandFinished"), QStringLiteral("Popup")},
       {QStringLiteral("TerminalMessage"), QStringLiteral("Popup")},
+      {QStringLiteral("Activity"), QStringLiteral("Popup")},
+      {QStringLiteral("Silence"), QStringLiteral("Popup")},
   };
   for (const auto& [id, action] : events) {
     const KConfigGroup event = rc.group(QStringLiteral("Event/") + id);
@@ -58,7 +60,8 @@ void NotificationsTest::notifyHandlesEveryEventOnceInstalled() {
   qputenv("XDG_DATA_HOME", data.path().toUtf8());
   for (const NotificationEvent event :
        {NotificationEvent::Bell, NotificationEvent::CommandFinished,
-        NotificationEvent::TerminalMessage}) {
+        NotificationEvent::TerminalMessage, NotificationEvent::Activity,
+        NotificationEvent::Silence}) {
     QVERIFY(qhosttykde::notify(event, QStringLiteral("title"),
                                QStringLiteral("body")));
   }

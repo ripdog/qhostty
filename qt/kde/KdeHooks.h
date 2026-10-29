@@ -70,7 +70,13 @@ struct TrayContext {
 
 // The kinds of desktop notification the frontend raises. Each has an entry in
 // qhostty.notifyrc, so Plasma's settings page can configure it.
-enum class NotificationEvent { Bell, CommandFinished, TerminalMessage };
+enum class NotificationEvent {
+  Bell,
+  CommandFinished,
+  TerminalMessage,
+  Activity,
+  Silence
+};
 
 #ifdef QHOSTTY_KDE
 // Raises a notification through KNotification. Returns false when the
@@ -127,6 +133,10 @@ bool closePrevented(const QWidget* widget);
 inline constexpr const char* preventClosingProperty =
     "qhostty-kde-prevent-closing";
 void allowClose(QWidget* tab);
+
+// A terminal produced output. Tabs being monitored for activity or silence
+// react; everything else ignores it.
+void terminalOutput(QWidget* terminal);
 #else
 inline bool notify(NotificationEvent, const QString&, const QString&) {
   return false;
@@ -144,6 +154,7 @@ inline void applyTabBarLocation(QTabBar*, ghostty_config_t) {}
 inline void extendTabMenu(QMenu*, TabMenuContext) {}
 inline bool closePrevented(const QWidget*) { return false; }
 inline void allowClose(QWidget*) {}
+inline void terminalOutput(QWidget*) {}
 #endif
 
 }  // namespace qhosttykde

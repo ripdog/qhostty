@@ -4,6 +4,7 @@
 #include "KdeHooks.h"
 #include "MainWindow.h"
 #include "Profiles.h"
+#include "TabMonitor.h"
 #include "TerminalTab.h"
 #include "TerminalWidget.h"
 
@@ -22,6 +23,9 @@ class TabStripIntegrationTest : public QObject {
   void preventClosingBlocksManualCloses();
   void shellExitStillClosesAProtectedTab();
   void profileTabAndItsSplitsKeepTheirProfile();
+  void activityMonitoringMarksBackgroundTabsOnce();
+  void silenceMonitoringWaitsForQuiet();
+  void lockAndMonitorMarkersShareTheIcon();
 };
 
 namespace {
@@ -99,6 +103,123 @@ void TabStripIntegrationTest::profileTabAndItsSplitsKeepTheirProfile() {
   // Switching back to the default removes it.
   QVERIFY(ghostty.applyProfile(split, QString()));
   QVERIFY(split->property("qhosttyProfile").toString().isEmpty());
+}
+
+namespace {
+
+// A terminal in the tab at `index` reports output, as the core does.
+void outputIn(MainWindow& window, int index) {
+  auto* tab = qobject_cast<TerminalTab*>(
+      window.findChild<QStackedWidget*>()->widget(index));
+  ghostty_action_s action{};
+  action.tag = GHOSTTY_ACTION_OUTPUT_ACTIVITY;
+  QVERIFY(tab->activeTerminal()->handleAction(action).value_or(false));
+}
+
+QString attentionOf(MainWindow& window, int index) {
+  return window.findChild<QStackedWidget*>()
+      ->widget(index)
+      ->property(qhosttykde::tabAttentionProperty)
+      .toString();
+}
+
+}  // namespace
+
+void TabStripIntegrationTest::activityMonitoringMarksBackgroundTabsOnce() {
+  GhosttyApp ghostty;
+  QVERIFY(ghostty.initialize());
+  MainWindow window(&ghostty);
+  window.show();
+  window.addTab();
+  QTabBar* tabBar = tabBarOf(window);
+  QWidget* first = window.findChild<QStackedWidget*>()->widget(0);
+  // The new tab is current; watch the first.
+  qhosttykde::setMonitorActivity(tabBar, 0, first, true);
+
+  outputIn(window, 0);
+  QCOMPARE(attentionOf(window, 0), QStringLiteral("activity"));
+  QVERIFY(!tabBar->tabIcon(0).isNull() || QIcon::themeName().isEmpty());
+  // The tab that is not monitored stays plain.
+  outputIn(window, 1);
+  QVERIFY(attentionOf(window, 1).isEmpty());
+
+  // Looking at the tab clears the marker; output while it is shown does not
+  // set it again.
+  tabBar->setCurrentIndex(0);
+  QVERIFY(attentionOf(window, 0).isEmpty());
+  outputIn(window, 0);
+  QVERIFY(attentionOf(window, 0).isEmpty());
+
+  // Turning monitoring off clears a pending marker.
+  tabBar->setCurrentIndex(1);
+  outputIn(window, 0);
+  QCOMPARE(attentionOf(window, 0), QStringLiteral("activity"));
+  qhosttykde::setMonitorActivity(tabBar, 0, first, false);
+  QVERIFY(attentionOf(window, 0).isEmpty());
+}
+
+void TabStripIntegrationTest::silenceMonitoringWaitsForQuiet() {
+  qhosttykde::setSilenceInterval(60);
+  GhosttyApp ghostty;
+  QVERIFY(ghostty.initialize());
+  MainWindow window(&ghostty);
+  window.show();
+  window.addTab();
+  QTabBar* tabBar = tabBarOf(window);
+  QWidget* first = window.findChild<QStackedWidget*>()->widget(0);
+  qhosttykde::setMonitorSilence(tabBar, 0, first, true);
+
+  // Output keeps pushing the deadline back.
+  for (int round = 0; round < 3; ++round) {
+    QTest::qWait(30);
+    outputIn(window, 0);
+  }
+  QVERIFY(attentionOf(window, 0).isEmpty());
+
+  QTRY_COMPARE_WITH_TIMEOUT(attentionOf(window, 0), QStringLiteral("silence"),
+                            1000);
+  // Output ends the silence.
+  outputIn(window, 0);
+  QVERIFY(attentionOf(window, 0).isEmpty());
+
+  // The tab being shown does not get a marker.
+  tabBar->setCurrentIndex(0);
+  outputIn(window, 0);
+  QTest::qWait(150);
+  QVERIFY(attentionOf(window, 0).isEmpty());
+
+  // Off means off.
+  tabBar->setCurrentIndex(1);
+  outputIn(window, 0);
+  qhosttykde::setMonitorSilence(tabBar, 0, first, false);
+  QTest::qWait(150);
+  QVERIFY(attentionOf(window, 0).isEmpty());
+  qhosttykde::setSilenceInterval(qhosttykde::defaultSilenceMs);
+}
+
+void TabStripIntegrationTest::lockAndMonitorMarkersShareTheIcon() {
+  GhosttyApp ghostty;
+  QVERIFY(ghostty.initialize());
+  MainWindow window(&ghostty);
+  window.show();
+  window.addTab();
+  QTabBar* tabBar = tabBarOf(window);
+  QWidget* first = window.findChild<QStackedWidget*>()->widget(0);
+  const QIcon lock = QIcon::fromTheme(QStringLiteral("object-locked"));
+
+  first->setProperty(qhosttykde::preventClosingProperty, true);
+  qhosttykde::setMonitorActivity(tabBar, 0, first, true);
+  outputIn(window, 0);
+  qhosttykde::updateTabIcon(tabBar, 0, first);
+  // The lock wins over the marker while the tab is protected.
+  QCOMPARE(tabBar->tabIcon(0).cacheKey(), lock.cacheKey());
+  // The marker still clears on a visit.
+  tabBar->setCurrentIndex(0);
+  QVERIFY(attentionOf(window, 0).isEmpty());
+  QCOMPARE(tabBar->tabIcon(0).cacheKey(), lock.cacheKey());
+  first->setProperty(qhosttykde::preventClosingProperty, false);
+  qhosttykde::updateTabIcon(tabBar, 0, first);
+  QVERIFY(tabBar->tabIcon(0).isNull());
 }
 
 void TabStripIntegrationTest::preventClosingBlocksManualCloses() {

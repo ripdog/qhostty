@@ -736,6 +736,9 @@ std::optional<bool> TerminalWidget::handleAction(
     case GHOSTTY_ACTION_COMMAND_FINISHED:
       commandFinished(action.action.command_finished);
       return true;
+    case GHOSTTY_ACTION_OUTPUT_ACTIVITY:
+      qhosttykde::terminalOutput(this);
+      return true;
     case GHOSTTY_ACTION_SELECTION_CHANGED:
     case GHOSTTY_ACTION_COLOR_CHANGE:
       return true;

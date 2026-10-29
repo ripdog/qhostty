@@ -18,3 +18,13 @@ Action=Popup
 Name=Message from a program
 Comment=A program in a terminal asked for a desktop notification
 Action=Popup
+
+[Event/Activity]
+Name=Activity in a tab
+Comment=A tab being monitored for activity has new output
+Action=Popup
+
+[Event/Silence]
+Name=Silence in a tab
+Comment=A tab being monitored for silence has gone quiet
+Action=Popup

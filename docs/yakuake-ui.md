@@ -109,7 +109,7 @@ Anything else needs Qhostty-side code, which goes under `qt/kde/`.
 | Tab: Close Active Terminal / Close Session | **done** | `close_surface`, and the window's own tab close (which honours Prevent Closing). |
 | Tab: Prevent Closing | **done** | A flag on the tab, shown as a lock icon. See "Prevent Closing" below. |
 | Tab: Disable Keyboard Input | Ghostty has a read-only toggle (`toggle_readonly`) | Offer per terminal. A submenu is only needed if "this terminal" and "all terminals" are both wanted. |
-| Tab: Monitor for Activity / Silence | no | Needs a signal from the core that output happened. Not verified. See "Open questions". |
+| Tab: Monitor for Activity / Silence | **done** (`qt/kde/TabMonitor.cpp`; needs a core action) | Two checkable entries on the tab menu. See "Activity and silence monitoring". |
 | Terminal: Find… | **done** (`start_search`) | Entry with icon and shortcut. |
 | Terminal: Scrollback ▸ | **done** | Submenu: Scroll to Top, Scroll to Bottom, Previous/Next Prompt. Clear stays in the frontend's own menu. |
 | Terminal: Read-Only | **done** (`toggle_readonly`) | Checkable entry. The check mark follows the terminal's read-only state each time the menu opens. |
@@ -324,6 +324,36 @@ Known limits: deleting a profile leaves terminals using it on the defaults
 after the next reload; the profile editor does not cover every Ghostty
 option, only the ones above (extra keys can be added to the file by hand).
 
+## Activity and silence monitoring
+
+**Done** (`qt/kde/TabMonitor.cpp`). Ghostty reported bells and finished
+commands but nothing for "this terminal produced output", and the render
+action is no substitute because the cursor blink redraws too. So this is the
+one step that touches the core, by a small addition:
+
+- A new surface message and apprt action, `output_activity` (no payload,
+  `GHOSTTY_ACTION_OUTPUT_ACTIVITY` last in the action list). The termio
+  thread sends it from `processOutputLocked` at most every 250 ms however
+  much output arrives, and drops it if the mailbox is full, since it is only
+  a hint. The GTK apprt ignores it.
+- The tab menu has **Monitor for Activity** and **Monitor for Silence**, each
+  a flag on the tab's page.
+- **Activity**: output in a tab that is not the current one marks it (an
+  icon and the link colour on its label) and raises the *Activity in a tab*
+  notification. This happens once; the tab is only marked again after it has
+  been shown.
+- **Silence**: ten seconds without output marks a tab that is not current
+  and raises *Silence in a tab*; on the current tab only the notification is
+  raised. Output ends the silence and starts the count again. Switching it
+  on starts counting at once, so a program that never writes still ends up
+  reported.
+- Both notifications are events in `qhostty.notifyrc`, so Plasma's settings
+  page configures them. The lock icon of Prevent Closing wins over the
+  markers while a tab is protected.
+
+Limits: output includes the echo of what the user types, so a tab being
+typed into is not "silent"; the silence time is fixed at ten seconds.
+
 ## One- and two-click design
 
 A rule for judging any new UI: a common action is at most two clicks from
@@ -387,7 +417,7 @@ In order, each step usable on its own:
    hook call in `GhosttyApp.cpp`.
 6. **Notifications** through `KNotification` and an `.notifyrc`. *Done.*
 7. **Profiles.** *Done.*
-8. **Activity and silence monitoring.**
+8. **Activity and silence monitoring.** *Done.*
 
 Steps 1 to 4 need no change to the Ghostty core.
 
@@ -397,11 +427,6 @@ Steps 1 to 4 need no change to the Ghostty core.
   action from `toggle_mouse_reporting`, like `toggle_readonly`, is a small
   core change and a candidate to propose upstream. Until then the entry is
   omitted rather than shown with a check mark that can be wrong.
-- **Activity and silence monitoring.** Ghostty reports bells and finished
-  commands, but there is no action for "this terminal produced output".
-  Using the render action is imprecise, since the cursor blink and other
-  redraws also produce frames. This needs a core hook, or the feature is
-  dropped.
 - **Keybind editor.** A table editor for Ghostty `keybind` lines, with
   conflict detection, is real work and is not required for the first
   settings dialog.

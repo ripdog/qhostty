@@ -207,7 +207,8 @@ void TabStripTest::menuHasKonsoleSessionEntries() {
   }
   QCOMPARE(titles,
            QStringList({"Split Left/Right", "Split Top/Bottom", "-",
-                        "Rename Session…", "Prevent Closing", "-",
+                        "Rename Session…", "Prevent Closing",
+                        "Monitor for Activity", "Monitor for Silence", "-",
                         "Move Session Left", "Move Session Right",
                         "Detach Tab", "-", "Close Active Terminal",
                         "Close Session"}));

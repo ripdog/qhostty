@@ -69,6 +69,10 @@ terminal_stream: StreamHandler.Stream,
 /// flooding with cursor resets.
 last_cursor_reset: ?std.Io.Timestamp = null,
 
+/// Last time the surface was told there was output. This keeps a program
+/// that writes constantly from flooding the surface mailbox.
+last_output_activity: ?std.Io.Timestamp = null,
+
 /// State we have for thread enter. This may be null if we don't need
 /// to keep track of any state or if its already been freed.
 thread_enter_state: ?*ThreadEnterState = null,
@@ -731,6 +735,18 @@ fn processOutputLocked(self: *Termio, buf: []const u8) void {
         _ = self.renderer_mailbox.push(global.io(), .{
             .reset_cursor_blink = {},
         }, .{ .instant = {} });
+    }
+
+    // Tell the surface the program is producing output, at a limited rate.
+    // This is only a hint, so it is dropped if the mailbox is full.
+    output_activity: {
+        if (self.last_output_activity) |last| {
+            if (last.durationTo(now).toMilliseconds() < 250) {
+                break :output_activity;
+            }
+        }
+        self.last_output_activity = now;
+        _ = self.surface_mailbox.push(.output_activity, .{ .instant = {} });
     }
 
     // If we have an inspector, we enter SLOW MODE because we need to

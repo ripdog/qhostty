@@ -1176,6 +1176,16 @@ pub fn handleMessage(self: *Surface, msg: Message) !void {
             };
         },
 
+        .output_activity => {
+            _ = self.rt_app.performAction(
+                .{ .surface = self },
+                .output_activity,
+                {},
+            ) catch |err| {
+                log.warn("apprt failed to report output activity err={}", .{err});
+            };
+        },
+
         .progress_report => |v| {
             _ = self.rt_app.performAction(
                 .{ .surface = self },

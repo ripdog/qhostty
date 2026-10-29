@@ -18,6 +18,10 @@ const char* eventId(NotificationEvent event) {
       return "CommandFinished";
     case NotificationEvent::TerminalMessage:
       return "TerminalMessage";
+    case NotificationEvent::Activity:
+      return "Activity";
+    case NotificationEvent::Silence:
+      return "Silence";
   }
   return "TerminalMessage";
 }

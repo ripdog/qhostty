@@ -137,6 +137,10 @@ pub const Message = union(enum) {
     /// The terminal encountered a bell character.
     ring_bell,
 
+    /// The program running in the terminal produced output. Sent at a
+    /// limited rate by the termio thread.
+    output_activity,
+
     /// Report the progress of an action using a GUI element
     progress_report: terminal.osc.Command.ProgressReport,
 

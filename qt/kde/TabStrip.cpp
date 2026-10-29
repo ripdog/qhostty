@@ -5,6 +5,7 @@
 #include "Profiles.h"
 #include "SettingsDialog.h"
 #include "ShortcutHints.h"
+#include "TabMonitor.h"
 
 #include <KLocalizedString>
 
@@ -156,6 +157,7 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
   layout->addWidget(tabBar, 1);
   layout->addWidget(mainMenu);
 
+  watchCurrentTab(tabBar);
   strip->setVisible(!tabBar->isHidden());
   new FollowVisibility(tabBar, strip);
   return strip;
@@ -227,9 +229,24 @@ void extendTabMenu(QMenu* menu, TabMenuContext context) {
   prevent->setChecked(context.tab->property(preventClosingProperty).toBool());
   QObject::connect(prevent, &QAction::toggled, menu, [context](bool on) {
     context.tab->setProperty(preventClosingProperty, on);
-    context.tabBar->setTabIcon(
-        context.index,
-        on ? QIcon::fromTheme(QStringLiteral("object-locked")) : QIcon());
+    updateTabIcon(context.tabBar, context.index, context.tab);
+  });
+
+  QAction* activity = addEntry(&scratch, i18n("Monitor for Activity"),
+                               QStringLiteral("dialog-information"), QString());
+  activity->setObjectName(QStringLiteral("qhostty-kde-monitor-activity"));
+  activity->setCheckable(true);
+  activity->setChecked(context.tab->property(monitorActivityProperty).toBool());
+  QObject::connect(activity, &QAction::toggled, menu, [context](bool on) {
+    setMonitorActivity(context.tabBar, context.index, context.tab, on);
+  });
+  QAction* silence = addEntry(&scratch, i18n("Monitor for Silence"),
+                              QStringLiteral("user-idle"), QString());
+  silence->setObjectName(QStringLiteral("qhostty-kde-monitor-silence"));
+  silence->setCheckable(true);
+  silence->setChecked(context.tab->property(monitorSilenceProperty).toBool());
+  QObject::connect(silence, &QAction::toggled, menu, [context](bool on) {
+    setMonitorSilence(context.tabBar, context.index, context.tab, on);
   });
   scratch.addSeparator();
 

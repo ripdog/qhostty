@@ -132,7 +132,7 @@ Steps, in order:
 5. Graphical settings dialog, saved to a Qhostty-managed config file that never rewrites the user's hand-written Ghostty config. *Done for the Appearance, Terminal, Window and Drop-down pages; Shortcuts is done; Profiles is done. Notification settings live in Plasma's own page.*
 6. Notifications through `KNotification`, configurable from Plasma's notification settings. *Done.*
 7. Profiles. *Done: profile files layered over the settings, a Profiles settings page and editor, Switch/Edit Profile on the context menu, profile choice on the `+` button.*
-8. Activity and silence monitoring, if the core can report output.
+8. Activity and silence monitoring. *Done: a small core action, `output_activity`, reports output; the rest is in `qt/kde/TabMonitor.cpp`.*
 
 **Complete when:** the common actions in the reference's menus are one or two clicks away, and normal settings can be changed without editing a config file.
 
