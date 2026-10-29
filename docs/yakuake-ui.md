@@ -368,8 +368,7 @@ time the config loads, so a reload picks up a changed system value.
 The frontend also tells a notch from a touchpad. On some platforms a wheel
 notch comes with a pixel delta, which made it count as a touchpad (precision)
 scroll of under a line; a delta of 120 with no scroll phase is now always a
-notch. `QT_LOGGING_RULES="qhostty.scroll.debug=true"` prints each wheel event
-and how it was classified.
+notch.
 
 ## One- and two-click design
 

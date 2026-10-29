@@ -21,7 +21,6 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
-#include <QLoggingCategory>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
@@ -49,11 +48,6 @@
 #include <limits>
 #include <string>
 #include <vector>
-
-namespace {
-// Run with QT_LOGGING_RULES="qhostty.scroll.debug=true" to see wheel input.
-Q_LOGGING_CATEGORY(scrollLog, "qhostty.scroll", QtWarningMsg)
-}  // namespace
 
 TerminalWidget::TerminalWidget(GhosttyApp* app,
                                QWidget* parent,
@@ -935,10 +929,6 @@ void TerminalWidget::wheelEvent(QWheelEvent* event) {
       event->pixelDelta(), event->angleDelta(), event->phase());
   const QPointF delta = scroll.delta;
   const ghostty_input_scroll_mods_t scrollMods = scroll.precise ? 1 : 0;
-  qCDebug(scrollLog) << "wheel pixel" << event->pixelDelta() << "angle"
-                     << event->angleDelta() << "phase" << event->phase()
-                     << "->" << (scroll.precise ? "precise" : "discrete")
-                     << delta;
   ghostty_surface_mouse_scroll(m_surface, delta.x(), delta.y(), scrollMods);
   event->accept();
 }
