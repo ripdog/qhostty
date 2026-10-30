@@ -68,6 +68,8 @@ class TerminalWidget final : public QOpenGLWidget {
   [[nodiscard]] std::optional<bool> handleAction(
       const ghostty_action_s& action);
   bool runBindingAction(const QString& action);
+  // Whether the mouse is reported to programs.
+  bool mouseReporting() const { return m_mouseReporting; }
 
  signals:
   void focused();

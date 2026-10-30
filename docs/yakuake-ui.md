@@ -113,7 +113,7 @@ Anything else needs Obake-side code, which goes under `qt/kde/`.
 | Terminal: Find… | **done** (`start_search`) | Entry with icon and shortcut. |
 | Terminal: Scrollback ▸ | **done** | Submenu: Scroll to Top, Scroll to Bottom, Previous/Next Prompt. Clear stays in the frontend's own menu. |
 | Terminal: Read-Only | **done** (`toggle_readonly`) | Checkable entry. The check mark follows the terminal's read-only state each time the menu opens. |
-| Terminal: Allow Mouse Tracking | **done** (needs a core action) | Checkable entry running `toggle_mouse_reporting`. The core now reports the new state as a `mouse_reporting` action, which the terminal keeps; a config reload puts it back to the `mouse-reporting` value, as it does in the core. GTK ignores the action. |
+| Terminal: Allow Mouse Tracking | **done** (needs a core action) | Checkable entry on the tab menu (the terminal's own menu is unreachable while a program tracks the mouse, since it swallows right clicks) running `toggle_mouse_reporting`. The core now reports the new state as a `mouse_reporting` action, which the terminal keeps; a config reload puts it back to the `mouse-reporting` value, as it does in the core. GTK ignores the action. |
 | Terminal: Set Encoding ▸ | not applicable | Ghostty is UTF-8 only. Omit. |
 | Terminal: Open File Manager | **done** | `KIO::OpenUrlJob` for `inode/directory` on the working directory. Disabled when the working directory is unknown. |
 | Terminal: Open Folder With ▸ | **done** | `KApplicationTrader` for `inode/directory` handlers, launched with `KIO::ApplicationLauncherJob`. "Other Application…" uses `KOpenWithDialog`. The list is built when the submenu opens. |

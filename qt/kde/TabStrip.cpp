@@ -248,6 +248,18 @@ void extendTabMenu(QMenu* menu, TabMenuContext context) {
   QObject::connect(silence, &QAction::toggled, menu, [context](bool on) {
     setMonitorSilence(context.tabBar, context.index, context.tab, on);
   });
+  if (context.mouseTracking) {
+    // The terminal swallows right clicks while a program tracks the mouse, so
+    // this cannot live on its context menu.
+    QAction* tracking = addEntry(&scratch, i18n("Allow Mouse Tracking"),
+                                 QStringLiteral("input-mouse"),
+                                 QStringLiteral("toggle_mouse_reporting"));
+    tracking->setObjectName(QStringLiteral("qhostty-kde-mouse-tracking"));
+    tracking->setCheckable(true);
+    tracking->setChecked(context.mouseTracking());
+    QObject::connect(tracking, &QAction::triggered, menu,
+                     runner(QStringLiteral("toggle_mouse_reporting")));
+  }
   scratch.addSeparator();
 
   const int count = context.tabBar->count();

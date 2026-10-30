@@ -167,15 +167,6 @@ std::function<void()> addContextMenuEntries(QMenu* menu,
   readOnly->setCheckable(true);
   readOnly->setObjectName(QStringLiteral("qhostty-kde-read-only"));
 
-  QAction* mouseTracking = nullptr;
-  if (context.mouseTracking) {
-    mouseTracking = addBindingEntry(
-        &scratch, i18n("Allow Mouse Tracking"), QStringLiteral("input-mouse"),
-        QStringLiteral("toggle_mouse_reporting"), context);
-    mouseTracking->setCheckable(true);
-    mouseTracking->setObjectName(QStringLiteral("qhostty-kde-mouse-tracking"));
-  }
-
   auto* profiles = new QMenu(i18n("Switch Profile"), menu);
   profiles->setObjectName(QStringLiteral("qhostty-kde-profile-menu"));
   profiles->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
@@ -227,9 +218,6 @@ std::function<void()> addContextMenuEntries(QMenu* menu,
     fileManager->setEnabled(hasFolder);
     openWithAction->setEnabled(hasFolder);
     readOnly->setChecked(context.readOnly());
-    if (mouseTracking != nullptr) {
-      mouseTracking->setChecked(context.mouseTracking());
-    }
     editProfile->setEnabled(context.currentProfile &&
                             !context.currentProfile().isEmpty());
   };

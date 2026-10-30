@@ -105,7 +105,12 @@ MainWindow::MainWindow(GhosttyApp* app,
                      tab->activeTerminal()->runBindingAction(binding);
                    }
                  },
-                 [this, index]() { closeTab(index); }});
+                 [this, index]() { closeTab(index); },
+                 [this, index]() {
+                   auto* tab = qobject_cast<TerminalTab*>(m_stack->widget(index));
+                   return tab != nullptr && tab->activeTerminal() != nullptr &&
+                          tab->activeTerminal()->mouseReporting();
+                 }});
             if (menu.exec(m_tabBar->mapToGlobal(position)) == detach) {
               detachTab(index);
             }

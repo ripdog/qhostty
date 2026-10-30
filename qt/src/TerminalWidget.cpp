@@ -228,8 +228,7 @@ void TerminalWidget::setupContextMenu() {
        [this]() { return m_workingDirectory; },
        [this]() { return m_readonlyBadge->isVisible(); },
        [this]() { return property("qhosttyProfile").toString(); },
-       [this](const QString& profile) { m_app->applyProfile(this, profile); },
-       [this]() { return m_mouseReporting; }});
+       [this](const QString& profile) { m_app->applyProfile(this, profile); }});
   connect(m_contextMenu, &QMenu::aboutToHide, this,
           [this]() { setFocus(Qt::PopupFocusReason); });
 }

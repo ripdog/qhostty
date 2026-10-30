@@ -35,7 +35,6 @@ class ContextMenuDecorationTest : public QObject {
   void physicalTriggerMapsToQtKey();
   void unboundActionGivesEmptySequence();
   void menuShowsConfiguredShortcut();
-  void allowMouseTrackingFollowsTheTerminal();
 };
 
 void ContextMenuDecorationTest::unicodeTriggerBecomesUppercaseKey() {
@@ -167,52 +166,6 @@ int main(int argc, char** argv) {
   QApplication app(argc, argv);
   ContextMenuDecorationTest test;
   return QTest::qExec(&test, argc, argv);
-}
-
-void ContextMenuDecorationTest::allowMouseTrackingFollowsTheTerminal() {
-  ghostty_config_t config = ghostty_config_new();
-  ghostty_config_finalize(config);
-  const auto build = [config](QMenu& menu, QStringList& ran, bool& tracking,
-                              bool offerIt) {
-    QAction* paste = menu.addAction(QStringLiteral("Paste"));
-    paste->setData(QStringLiteral("paste_from_clipboard"));
-    menu.addAction(QStringLiteral("Other"));
-    qhosttykde::ContextMenuContext context{
-        [config]() { return config; },
-        [&ran](const QString& binding) { ran.append(binding); },
-        []() { return QString(); }, []() { return false; }};
-    if (offerIt) {
-      context.mouseTracking = [&tracking]() { return tracking; };
-    }
-    qhosttykde::decorateContextMenu(&menu, context);
-  };
-
-  QMenu menu;
-  QStringList ran;
-  bool tracking = true;
-  build(menu, ran, tracking, true);
-  auto* action = menu.findChild<QAction*>(
-      QStringLiteral("qhostty-kde-mouse-tracking"));
-  QVERIFY(action != nullptr);
-  QVERIFY(action->isCheckable());
-  QCOMPARE(action->text().section(QLatin1Char('\t'), 0, 0),
-           QStringLiteral("Allow Mouse Tracking"));
-  emit menu.aboutToShow();
-  QVERIFY(action->isChecked());
-  action->trigger();
-  QCOMPARE(ran, QStringList{QStringLiteral("toggle_mouse_reporting")});
-  // The core reports the new state; the check mark follows it, not the click.
-  tracking = false;
-  emit menu.aboutToShow();
-  QVERIFY(!action->isChecked());
-
-  // A frontend that cannot say what the state is does not get the entry.
-  QMenu without;
-  QStringList none;
-  build(without, none, tracking, false);
-  QVERIFY(without.findChild<QAction*>(
-              QStringLiteral("qhostty-kde-mouse-tracking")) == nullptr);
-  ghostty_config_free(config);
 }
 
 #include "tst_ContextMenuDecoration.moc"

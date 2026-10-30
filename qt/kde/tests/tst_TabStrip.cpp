@@ -34,6 +34,7 @@ class TabStripTest : public QObject {
   void mainMenuRunsBindingsAndFollowsFullScreen();
   void menuHasKonsoleSessionEntries();
   void moveEntriesAreDisabledAtTheEnds();
+  void allowMouseTrackingFollowsTheTerminal();
   void preventClosingProtectsTheTabAndItsTerminals();
   void shellExitIsNotPrevented();
 };
@@ -223,6 +224,44 @@ void TabStripTest::menuHasKonsoleSessionEntries() {
   // Close Session goes through the window, which honours Prevent Closing.
   entry(&f.menu, QStringLiteral("Close Session"))->trigger();
   QCOMPARE(f.closed, 1);
+}
+
+void TabStripTest::allowMouseTrackingFollowsTheTerminal() {
+  QTabBar tabBar;
+  tabBar.addTab(QStringLiteral("tab"));
+  QWidget tab;
+  QStringList ran;
+  bool tracking = true;
+  const auto open = [&](QMenu& menu, bool offerIt) {
+    menu.addAction(QStringLiteral("Detach Tab"));
+    qhosttykde::TabMenuContext context{
+        []() { return ghostty_config_t(nullptr); }, &tabBar, 0, &tab,
+        [&ran](const QString& binding) { ran.append(binding); }, []() {}};
+    if (offerIt) {
+      context.mouseTracking = [&tracking]() { return tracking; };
+    }
+    qhosttykde::extendTabMenu(&menu, context);
+  };
+
+  QMenu menu;
+  open(menu, true);
+  QAction* action = entry(&menu, QStringLiteral("Allow Mouse Tracking"));
+  QVERIFY(action != nullptr);
+  QVERIFY(action->isCheckable());
+  QVERIFY(action->isChecked());
+  action->trigger();
+  QCOMPARE(ran, QStringList{QStringLiteral("toggle_mouse_reporting")});
+
+  // The menu is built each time it opens, so it shows the terminal's state.
+  tracking = false;
+  QMenu again;
+  open(again, true);
+  QVERIFY(!entry(&again, QStringLiteral("Allow Mouse Tracking"))->isChecked());
+
+  // A frontend that cannot say what the state is does not get the entry.
+  QMenu without;
+  open(without, false);
+  QVERIFY(entry(&without, QStringLiteral("Allow Mouse Tracking")) == nullptr);
 }
 
 void TabStripTest::moveEntriesAreDisabledAtTheEnds() {

@@ -126,7 +126,7 @@ Make Obake feel like a KDE application, with Konsole's menus as the reference (Y
 Steps, in order:
 
 1. Icons and shortcut hints in the terminal context menu. *Done.*
-2. Terminal context menu to match the reference: Find, Scrollback, Read-Only, Allow Mouse Tracking, Open File Manager, Open Folder With. *Done, including Allow Mouse Tracking, which needed a small core action.*
+2. Terminal context menu to match the reference: Find, Scrollback, Read-Only, Open File Manager, Open Folder With. *Done. Allow Mouse Tracking needed a small core action and lives on the tab menu, since a program tracking the mouse swallows right clicks.*
 3. Tab strip: `+` button, close buttons, tab context menu, Prevent Closing. *Done.*
 4. Main menu with KDE's Help menu, Quick Options, and Settings entries. *Done, including Configure Obake… and Configure Notifications….*
 5. Graphical settings dialog, saved to a Obake-managed config file that never rewrites the user's hand-written Ghostty config. *Done for the Appearance, Terminal, Window and Drop-down pages; Shortcuts is done; Profiles is done. Notification settings live in Plasma's own page.*

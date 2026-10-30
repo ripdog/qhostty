@@ -28,8 +28,6 @@ struct ContextMenuContext {
   // The terminal's profile ("" for none), and a way to change it.
   std::function<QString()> currentProfile = {};
   std::function<void(const QString&)> switchProfile = {};
-  // Whether the terminal reports the mouse to programs. Unset hides the entry.
-  std::function<bool()> mouseTracking = {};
 };
 
 // What the tab strip needs from the window that owns it.
@@ -53,6 +51,9 @@ struct TabMenuContext {
   std::function<void(const QString&)> runBinding;
   // Closes the tab, as the window does for its own close button.
   std::function<void()> closeTab;
+  // Whether the tab's active terminal reports the mouse to programs. Unset
+  // hides the Allow Mouse Tracking entry.
+  std::function<bool()> mouseTracking = {};
 };
 
 // What a profile asks for when a terminal starts. A live shell cannot change
