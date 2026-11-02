@@ -598,6 +598,15 @@ bool GhosttyApp::handleAction(ghostty_target_s target,
         return true;
       }
       m_quitDelayRemainingNs = 0;
+      // Like the GTK frontend, only start the timer when the application is
+      // configured to quit after its last window closes.
+      if (bool quitAfterLastWindow = false;
+          !ghostty_config_get(m_config, &quitAfterLastWindow,
+                              "quit-after-last-window-closed",
+                              std::strlen("quit-after-last-window-closed")) ||
+          !quitAfterLastWindow) {
+        return true;
+      }
       ghostty_config_get(m_config, &m_quitDelayRemainingNs,
                          "quit-after-last-window-closed-delay",
                          std::strlen("quit-after-last-window-closed-delay"));
