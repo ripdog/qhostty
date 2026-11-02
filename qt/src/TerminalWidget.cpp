@@ -10,6 +10,8 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QDesktopServices>
 #include <QFileDialog>
 #include <QFocusEvent>
@@ -49,6 +51,47 @@
 #include <string>
 #include <vector>
 
+namespace {
+
+// Backslash-escapes the characters a shell treats specially, the same set as
+// the core's ShellEscapeWriter, so a dropped path is one word.
+QString shellEscape(const QString& path) {
+  static const QString special = QStringLiteral("\\\"'$`*?|() ");
+  QString escaped;
+  escaped.reserve(path.size());
+  for (const QChar ch : path) {
+    if (special.contains(ch)) {
+      escaped += QLatin1Char('\\');
+    }
+    escaped += ch;
+  }
+  return escaped;
+}
+
+// What dropping `mime` on the terminal types. Files become escaped local
+// paths, remote URLs are passed through, and plain text is used as it is.
+QString droppedText(const QMimeData* mime) {
+  if (mime->hasUrls()) {
+    QStringList words;
+    for (const QUrl& url : mime->urls()) {
+      if (url.isLocalFile()) {
+        words << shellEscape(url.toLocalFile());
+      } else if (url.isValid()) {
+        words << url.toString(QUrl::FullyEncoded);
+      }
+    }
+    if (!words.isEmpty()) {
+      return words.join(QLatin1Char(' ')) + QLatin1Char(' ');
+    }
+  }
+  if (mime->hasText()) {
+    return mime->text();
+  }
+  return {};
+}
+
+}  // namespace
+
 TerminalWidget::TerminalWidget(GhosttyApp* app,
                                QWidget* parent,
                                const ghostty_surface_config_s* baseConfig)
@@ -56,6 +99,7 @@ TerminalWidget::TerminalWidget(GhosttyApp* app,
   setObjectName(QStringLiteral("qhostty-terminal"));
   setFocusPolicy(Qt::StrongFocus);
   setMouseTracking(true);
+  setAcceptDrops(true);
   setAttribute(Qt::WA_InputMethodEnabled, true);
   setUpdateBehavior(QOpenGLWidget::NoPartialUpdate);
 
@@ -968,6 +1012,23 @@ void TerminalWidget::hideEvent(QHideEvent* event) {
     ghostty_surface_set_occlusion(m_surface, false);
   }
   QOpenGLWidget::hideEvent(event);
+}
+
+void TerminalWidget::dragEnterEvent(QDragEnterEvent* event) {
+  if (m_surface != nullptr && !droppedText(event->mimeData()).isEmpty()) {
+    event->acceptProposedAction();
+  }
+}
+
+void TerminalWidget::dropEvent(QDropEvent* event) {
+  const QByteArray text = droppedText(event->mimeData()).toUtf8();
+  if (m_surface == nullptr || text.isEmpty()) {
+    return;
+  }
+  event->acceptProposedAction();
+  ghostty_surface_paste_text(m_surface, text.constData(),
+                             static_cast<uintptr_t>(text.size()));
+  setFocus(Qt::MouseFocusReason);
 }
 
 bool TerminalWidget::event(QEvent* event) {
