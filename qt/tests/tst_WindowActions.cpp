@@ -86,7 +86,39 @@ class WindowActionsTest final : public QObject {
   void mapsMouseCoordinates();
   void keepsTabAsTerminalInput();
   void controlsTabBarVisibility();
+  void activationOpensATabInTheOpenWindow();
+  void activationCreatesAWindowWithNoWindowOpen();
 };
+
+void WindowActionsTest::activationOpensATabInTheOpenWindow() {
+  GhosttyApp ghostty;
+  QVERIFY(ghostty.initialize());
+  MainWindow window(&ghostty);
+  auto* tabBar = window.findChild<QTabBar*>(QStringLiteral("qhostty-tabs"));
+  QVERIFY(tabBar != nullptr);
+  QCOMPARE(tabBar->count(), 1);
+
+  MainWindow* activated = ghostty.activate(
+      {QStringLiteral("obake"), QStringLiteral("--working-directory=/tmp"),
+       QStringLiteral("--title=Activated")},
+      QStringLiteral("/tmp"));
+  QCOMPARE(activated, &window);
+  QCOMPARE(tabBar->count(), 2);
+  QCOMPARE(window.currentTab()->title(), QStringLiteral("Activated"));
+  QCOMPARE(window.currentTab()->activeTerminal()->workingDirectory(),
+           QStringLiteral("/tmp"));
+}
+
+void WindowActionsTest::activationCreatesAWindowWithNoWindowOpen() {
+  GhosttyApp ghostty;
+  QVERIFY(ghostty.initialize());
+  QPointer<MainWindow> window =
+      ghostty.activate({QStringLiteral("obake")}, QStringLiteral("/tmp"));
+  QVERIFY(window != nullptr);
+  auto* tabBar = window->findChild<QTabBar*>(QStringLiteral("qhostty-tabs"));
+  QVERIFY(tabBar != nullptr);
+  QCOMPARE(tabBar->count(), 1);
+}
 
 void WindowActionsTest::controlsTabBarVisibility() {
   GhosttyApp ghostty;

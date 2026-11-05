@@ -350,7 +350,6 @@ MainWindow* GhosttyApp::activate(const QStringList& arguments,
   const QByteArray input = options.initialInput.toUtf8();
 
   ghostty_surface_config_s config = ghostty_surface_config_new();
-  config.context = GHOSTTY_SURFACE_CONTEXT_WINDOW;
   config.working_directory =
       directory.isEmpty() ? nullptr : directory.constData();
   config.command = command.isEmpty() ? nullptr : command.constData();
@@ -358,9 +357,36 @@ MainWindow* GhosttyApp::activate(const QStringList& arguments,
   config.font_size = options.fontSize;
   config.wait_after_command = options.waitAfterCommand;
 
-  MainWindow* window = createWindow(&config);
-  if (!options.title.isEmpty()) {
-    window->setWindowTitle(options.title);
+  // Activation opens a tab in a window that is already running. A hidden
+  // drop-down is passed over in favour of any real window, since a tab added
+  // to it would not be seen; it is still used when it is all there is.
+  MainWindow* window = qobject_cast<MainWindow*>(QApplication::activeWindow());
+  if (window == nullptr) {
+    for (MainWindow* candidate : std::as_const(m_windows)) {
+      if (candidate != nullptr && !candidate->isQuickTerminal()) {
+        window = candidate;
+        break;
+      }
+    }
+  }
+  if (window == nullptr && !m_windows.isEmpty()) {
+    window = m_windows.first();
+  }
+
+  if (window == nullptr) {
+    config.context = GHOSTTY_SURFACE_CONTEXT_WINDOW;
+    window = createWindow(&config);
+    if (!options.title.isEmpty()) {
+      window->setWindowTitle(options.title);
+    }
+  } else {
+    config.context = GHOSTTY_SURFACE_CONTEXT_TAB;
+    window->addTab(&config);
+    if (!options.title.isEmpty()) {
+      if (TerminalTab* tab = window->currentTab(); tab != nullptr) {
+        tab->setTitleOverride(options.title);
+      }
+    }
   }
   window->raise();
   window->activateWindow();
