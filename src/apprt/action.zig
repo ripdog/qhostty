@@ -364,6 +364,9 @@ pub const Action = union(Key) {
     /// split or the window is fullscreen.
     resize_window: ResizeWindow,
 
+    /// Set the application window theme for this session.
+    set_window_theme: WindowTheme,
+
     /// The terminal received output from the program running in it. This is
     /// sent at most every few hundred milliseconds however much output
     /// arrives, so an apprt can use it to tell a terminal that is busy from
@@ -447,6 +450,7 @@ pub const Action = union(Key) {
         copy_title_to_clipboard,
         move_tab_to_new_window,
         resize_window,
+        set_window_theme,
         output_activity,
         mouse_reporting,
 
@@ -631,6 +635,17 @@ pub const SecureInput = enum(c_int) {
 
     test "ghostty.h SecureInput" {
         try lib.checkGhosttyHEnum(SecureInput, "GHOSTTY_SECURE_INPUT_");
+    }
+};
+
+pub const WindowTheme = enum(c_int) {
+    config,
+    system,
+    light,
+    dark,
+
+    test "ghostty.h WindowTheme" {
+        try lib.checkGhosttyHEnum(WindowTheme, "GHOSTTY_ACTION_WINDOW_THEME_");
     }
 };
 
