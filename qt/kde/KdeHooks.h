@@ -38,6 +38,9 @@ struct TabStripContext {
   std::function<void(const QString&)> runBinding;
   // Opens a tab with a profile's command, directory and settings.
   std::function<void(const QString&)> newTabWithProfile = {};
+  // Pins the window open: while pinned, a drop-down window does not hide when
+  // it loses focus. Unset leaves the pin button out of the strip.
+  std::function<void(bool)> setPinned = {};
 };
 
 // What a tab's context menu needs to act on the tab it was opened on.
@@ -127,6 +130,10 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context);
 // nothing until the strip is in a box layout.
 void applyTabBarLocation(QTabBar* tabBar, ghostty_config_t config);
 
+// Shows the strip's pin button while the window hides itself on focus loss,
+// and hides it otherwise, when there is nothing for it to stop.
+void showPinButton(QTabBar* tabBar, bool visible);
+
 // Adds Konsole's session entries to the menu of one tab. The menu already
 // holds the frontend's entries; these go around them.
 void extendTabMenu(QMenu* menu, TabMenuContext context);
@@ -158,6 +165,7 @@ inline QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext) {
   return tabBar;
 }
 inline void applyTabBarLocation(QTabBar*, ghostty_config_t) {}
+inline void showPinButton(QTabBar*, bool) {}
 inline void extendTabMenu(QMenu*, TabMenuContext) {}
 inline bool closePrevented(const QWidget*) { return false; }
 inline void allowClose(QWidget*) {}

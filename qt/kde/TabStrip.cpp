@@ -29,6 +29,8 @@ namespace qhosttykde {
 
 namespace {
 
+constexpr const char* pinButtonName = "qhostty-kde-pin-button";
+
 // Keeps the strip's visibility equal to the tab bar's own. The window hides
 // the tab bar by calling setVisible on it, which a plain parent would not
 // pass on to the button beside it.
@@ -145,9 +147,28 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
   mainMenu->setStyleSheet(
       QStringLiteral("QToolButton::menu-indicator { image: none; }"));
 
+  QList<QToolButton*> buttons{newTab, mainMenu};
+  QToolButton* pin = nullptr;
+  if (context.setPinned) {
+    pin = new QToolButton(strip);
+    pin->setObjectName(QLatin1String(pinButtonName));
+    pin->setAutoRaise(true);
+    pin->setCheckable(true);
+    pin->setIcon(QIcon::fromTheme(QStringLiteral("window-pin")));
+    pin->setToolTip(i18n("Keep Open When Focus Is Lost"));
+    pin->setFocusPolicy(Qt::NoFocus);
+    // Shown by showPinButton once the window says it hides on focus loss.
+    pin->setVisible(false);
+    QObject::connect(pin, &QToolButton::toggled, pin,
+                     [setPinned = context.setPinned](bool on) {
+                       setPinned(on);
+                     });
+    buttons.append(pin);
+  }
+
   // The strip is as tall as the tab bar, and the buttons fill it. Their own
   // size hint would make it taller than the tab bar and let them overhang.
-  for (QToolButton* button : {newTab, mainMenu}) {
+  for (QToolButton* button : buttons) {
     button->setFixedWidth(button->sizeHint().width());
     button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Ignored);
   }
@@ -155,12 +176,27 @@ QWidget* wrapTabBar(QTabBar* tabBar, TabStripContext context) {
   layout->addWidget(newTab);
   tabBar->setParent(strip);
   layout->addWidget(tabBar, 1);
+  if (pin != nullptr) {
+    layout->addWidget(pin);
+  }
   layout->addWidget(mainMenu);
 
   watchCurrentTab(tabBar);
   strip->setVisible(!tabBar->isHidden());
   new FollowVisibility(tabBar, strip);
   return strip;
+}
+
+void showPinButton(QTabBar* tabBar, bool visible) {
+  QWidget* strip = tabBar->parentWidget();
+  if (strip == nullptr ||
+      strip->objectName() != QLatin1String("qhostty-kde-tab-strip")) {
+    return;
+  }
+  if (auto* pin = strip->findChild<QToolButton*>(
+          QLatin1String(pinButtonName), Qt::FindDirectChildrenOnly)) {
+    pin->setVisible(visible);
+  }
 }
 
 void applyTabBarLocation(QTabBar* tabBar, ghostty_config_t config) {

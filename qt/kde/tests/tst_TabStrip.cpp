@@ -29,6 +29,7 @@ class TabStripTest : public QObject {
  private slots:
   void newTabButtonRunsTheWindowsNewTab();
   void stripFollowsTheTabBarVisibility();
+  void pinButtonPinsTheWindow();
   void stripMovesBelowTheTerminals();
   void mainMenuHasHelpQuickOptionsAndSettings();
   void mainMenuRunsBindingsAndFollowsFullScreen();
@@ -71,6 +72,38 @@ void TabStripTest::stripFollowsTheTabBarVisibility() {
   tabBar->setVisible(true);
   QVERIFY(strip->isVisible());
   QVERIFY(tabBar->isVisible());
+}
+
+void TabStripTest::pinButtonPinsTheWindow() {
+  QWidget window;
+  auto* plainBar = new QTabBar(&window);
+  QWidget* plain = qhosttykde::wrapTabBar(
+      plainBar, {[]() { return ghostty_config_t(nullptr); }, []() {},
+                 [](const QString&) {}});
+  QVERIFY(plain->findChild<QToolButton*>(
+              QStringLiteral("qhostty-kde-pin-button")) == nullptr);
+
+  auto* tabBar = new QTabBar(&window);
+  QList<bool> pinned;
+  QWidget* strip = qhosttykde::wrapTabBar(
+      tabBar, {[]() { return ghostty_config_t(nullptr); }, []() {},
+               [](const QString&) {}, {},
+               [&pinned](bool on) { pinned.append(on); }});
+  auto* pin = strip->findChild<QToolButton*>(
+      QStringLiteral("qhostty-kde-pin-button"));
+  QVERIFY(pin != nullptr);
+  QVERIFY(pin->isCheckable());
+  window.show();
+  QVERIFY(!pin->isVisible());
+
+  qhosttykde::showPinButton(tabBar, true);
+  QVERIFY(pin->isVisible());
+  pin->click();
+  pin->click();
+  QCOMPARE(pinned, (QList<bool>{true, false}));
+
+  qhosttykde::showPinButton(tabBar, false);
+  QVERIFY(!pin->isVisible());
 }
 
 namespace {

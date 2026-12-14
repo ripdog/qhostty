@@ -44,9 +44,7 @@ class MainWindow final : public QMainWindow {
   [[nodiscard]] bool isQuickTerminal() const {
     return m_role == Role::QuickTerminal;
   }
-  void setQuickTerminalAutohide(bool enabled) {
-    m_quickTerminalAutohide = enabled;
-  }
+  void setQuickTerminalAutohide(bool enabled);
   void applyConfig(ghostty_config_t config);
   void closeConfirmed();
 
@@ -77,4 +75,6 @@ class MainWindow final : public QMainWindow {
   TabBarVisibility m_tabBarVisibility = TabBarVisibility::Auto;
   QPointer<CommandPalette> m_commandPalette;
   bool m_quickTerminalAutohide = false;
+  // The strip's pin button: keeps the drop-down open when it loses focus.
+  bool m_quickTerminalPinned = false;
 };

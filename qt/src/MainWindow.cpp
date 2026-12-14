@@ -60,7 +60,12 @@ MainWindow::MainWindow(GhosttyApp* app,
                      tab->activeTerminal()->runBindingAction(binding);
                    }
                  },
-                 [this](const QString& profile) { addProfileTab(profile); }}));
+                 [this](const QString& profile) { addProfileTab(profile); },
+                 isQuickTerminal() ? std::function<void(bool)>(
+                                         [this](bool pinned) {
+                                           m_quickTerminalPinned = pinned;
+                                         })
+                                   : std::function<void(bool)>()}));
   layout->addWidget(m_stack, 1);
   setCentralWidget(central);
   applyConfig(m_app->config());
@@ -389,12 +394,18 @@ void MainWindow::closeConfirmed() {
   close();
 }
 
+void MainWindow::setQuickTerminalAutohide(bool enabled) {
+  m_quickTerminalAutohide = enabled;
+  qhosttykde::showPinButton(m_tabBar, isQuickTerminal() && enabled);
+}
+
 void MainWindow::changeEvent(QEvent* event) {
   QMainWindow::changeEvent(event);
   if (event->type() == QEvent::ActivationChange && isQuickTerminal() &&
-      m_quickTerminalAutohide && isVisible() && !isActiveWindow()) {
+      m_quickTerminalAutohide && !m_quickTerminalPinned && isVisible() &&
+      !isActiveWindow()) {
     QTimer::singleShot(50, this, [this]() {
-      if (isVisible() && !isActiveWindow()) {
+      if (!m_quickTerminalPinned && isVisible() && !isActiveWindow()) {
         hide();
       }
     });
