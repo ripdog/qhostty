@@ -24,7 +24,7 @@ const QString bugReportUrl =
 
 KAboutData aboutData() {
   KAboutData about(QStringLiteral("obake"), QStringLiteral("Obake"),
-                   QStringLiteral("0.1.0"),
+                   QStringLiteral("0.2.0"),
                    i18n("A Qt frontend for the Ghostty terminal, with KDE "
                         "integration."),
                    KAboutLicense::MIT);

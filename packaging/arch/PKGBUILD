@@ -1,5 +1,5 @@
 pkgname=obake-git
-pkgver=0.1.0.r0.g000000000
+pkgver=0.2.0.r0.g000000000
 pkgrel=1
 pkgdesc='Native Qt 6 frontend for the Ghostty terminal core'
 arch=(x86_64 aarch64)
@@ -14,7 +14,7 @@ sha256sums=('SKIP')
 
 pkgver() {
   cd obake
-  printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=9 HEAD)"
+  printf '0.2.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=9 HEAD)"
 }
 
 prepare() {
